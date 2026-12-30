@@ -71,7 +71,12 @@ button{cursor:pointer;-webkit-tap-highlight-color:transparent}
 .wave.thin{border:0;background-size:46px 9px;height:10px}
 
 /* 1쪽 안내 */
-.guide-print{display:block;width:100%;height:auto}
+.guide-print{position:relative}
+.guide-print img{display:block;width:100%;height:auto}
+/* 원본의 24시간 표기 위에 오전·오후 표기를 덮는다 */
+.guide-print span{position:absolute;left:4%;width:17.2%;top:59.2%;height:7.2%;display:flex;align-items:center;justify-content:center;background:var(--paper);font:400 2.35cqw/1 var(--hand);white-space:nowrap}
+.guide-print span+span{top:67.7%}
+.ex-time{font:400 14.5px/1 var(--hand);white-space:nowrap}
 .guide-text{padding:0 14px 14px}
 .guide-text>.wave{margin:0 -14px}
 .guide header{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2px solid var(--green);padding-top:12px}
@@ -82,7 +87,6 @@ button{cursor:pointer;-webkit-tap-highlight-color:transparent}
   background:url(./assets/guide.png) calc(var(--x)*var(--s)*-1px) calc(var(--y)*var(--s)*-1px)/calc(1500*var(--s)*1px) auto no-repeat;--s:.44}
 .title{--x:48;--y:124;--w:404;--h:92;--s:.4;margin:5px 0 7px;display:block}
 .d{--x:438;--y:430;--w:142;--h:46}
-.t1{--x:136;--y:564;--w:104;--h:40}.t2{--x:134;--y:645;--w:108;--h:40}
 .w1,.w2{--s:.41}.w1{--x:362;--y:560;--w:396;--h:50}.w2{--x:362;--y:632;--w:448;--h:58}
 .m1{--x:1304;--y:566;--w:54;--h:36}.m2{--x:1312;--y:646;--w:46;--h:40}
 .s1{--x:242;--y:736;--w:94;--h:60}.s2{--x:668;--y:736;--w:76;--h:60}
@@ -124,13 +128,17 @@ button{cursor:pointer;-webkit-tap-highlight-color:transparent}
 .log th{background:var(--tint);font-size:15px;font-weight:800;height:32px;padding:0;border-top:2.5px solid var(--green);border-bottom:1px solid var(--green)}
 .log :is(th,td){border-right:1px solid var(--green)}
 .log :is(th,td):first-child{border-left:1px solid var(--green)}
-.log .c-time{width:60px}.log .c-min{width:70px}.log .c-del{width:26px}
+.log .c-time{width:90px}.log .c-min{width:70px}.log .c-del{width:26px}
 .log th.c-del,.log td.c-del{border:0;background:none;padding:0;vertical-align:middle}
 .log td{border-bottom:1px solid var(--line);padding:0;height:44px;vertical-align:middle}
 .log tr.last td:not(.c-del){border-bottom:1.5px solid var(--green)}
 .log input,.log textarea{display:block;width:100%;min-height:44px;border:0;border-radius:0;background:transparent;margin:0;padding:8px 4px;font:400 17px/27px var(--hand);appearance:none;-webkit-appearance:none}
 .log textarea{resize:none;overflow:hidden;field-sizing:content;padding:9px 8px;overflow-wrap:anywhere}
-.log .time{text-align:center}
+.log .time{text-align:center;padding-inline:0 3px;min-width:0}
+.time-cell{display:flex;align-items:center}
+.half-day{flex:none;width:39px;height:44px;border:0;background:none;padding:0 0 0 3px;font-size:14px;font-weight:700;color:var(--green);text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:4px;white-space:nowrap}
+.half-day.faint{color:#55827b;font-weight:500}
+.half-day:hover{background:var(--tint)}
 .min-cell{display:flex;align-items:center;padding-right:7px;color:var(--mid);font-size:14px;font-weight:700}
 .min-cell input{text-align:right;color:var(--green);padding-right:5px;min-width:0}
 .log :is(input,textarea)::placeholder{color:#55827b;opacity:1;font:500 15px/27px "Apple SD Gothic Neo","Noto Sans KR",sans-serif}
@@ -153,8 +161,11 @@ button{cursor:pointer;-webkit-tap-highlight-color:transparent}
 .yesterday{align-self:center;min-height:44px;margin:0 0 9px;padding:0 16px;border:0;border-radius:3px;background:var(--tint);font-size:15px;font-weight:700}
 .yesterday b{font-weight:900;font-size:17px;margin:0 6px}
 .yesterday u{text-underline-offset:3px;font-weight:600}
-.both{font-weight:700;font-size:15px;display:flex;gap:16px;white-space:nowrap}
-.both b{font:400 18.5px/1.35 var(--hand);margin-left:4px}
+.both{margin:0;flex:1 1 270px;font-weight:700;font-size:16px;white-space:nowrap}
+.both div{display:flex;justify-content:space-between;align-items:center;min-height:38px;padding:0 10px;border-bottom:1px solid var(--line)}
+.both dd{margin:0;font:400 20px/1.35 var(--hand)}
+.both .gain{background:var(--tint);border-bottom:2px solid var(--green);min-height:46px;font-weight:900;font-size:17px}
+.both .gain dd{font:900 23px/1.2 "Apple SD Gothic Neo","Noto Sans KR",sans-serif;letter-spacing:-.03em}
 .result{display:flex;align-items:center;gap:10px;font-weight:900;font-size:27px;letter-spacing:-.04em}
 .result img{width:44px;transform:rotate(-7deg)}
 .result.wait{font-size:15px;font-weight:600;letter-spacing:-.02em;line-height:1.4}
@@ -168,7 +179,7 @@ button{cursor:pointer;-webkit-tap-highlight-color:transparent}
 @media(min-width:600px){
   .day{padding-inline:28px}.day>.wave{margin-inline:-28px}
   .print{display:flex}.quote{flex-basis:auto}
-  .log .c-time{width:104px}.log .c-min{width:112px}
+  .log .c-time{width:112px}.log .c-min{width:112px}
   .min-cell{padding-right:14px;font-size:15px}
   .log th{font-size:16px}
 }
@@ -177,4 +188,19 @@ button{cursor:pointer;-webkit-tap-highlight-color:transparent}
 .toast{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:20;display:flex;align-items:center;gap:8px;background:var(--green);color:var(--paper);border-radius:99px;padding:3px 6px 3px 20px;white-space:nowrap;font-size:15px;box-shadow:0 5px 18px #0004}
 .toast button{min-height:44px;border:0;background:none;font-weight:800;text-decoration:underline;text-underline-offset:3px;padding:0 14px}
 .toast :focus-visible{outline-color:var(--paper);outline-offset:-4px;border-radius:99px}
+/* 저장·공유 */
+.share{display:flex;flex-wrap:wrap;gap:8px;margin:0 26px 16px 0}
+.share button{flex:1 1 140px;padding:0 12px;font-size:16px;white-space:nowrap}
+.card{width:min(420px,calc(100vw - 24px));max-height:calc(100dvh - 24px);border:0;border-radius:18px;padding:18px;background:var(--paper);color:var(--green);box-shadow:0 12px 40px #0005}
+.card::backdrop{background:#03332fb3}
+.card[open]{display:flex;flex-direction:column;gap:10px}
+.card h2{font-size:20px;font-weight:900}
+.card-view{flex:0 1 auto;min-height:120px;overflow:auto;border-radius:8px;background:var(--tint);display:flex;justify-content:center}
+.card-view img{display:block;margin:auto;max-width:100%;height:auto;max-height:56dvh;-webkit-touch-callout:default}
+.card label{display:flex;align-items:center;gap:10px;min-height:44px;font-weight:700;font-size:16px;cursor:pointer}
+.card input{width:22px;height:22px;margin:0;accent-color:var(--green)}
+.card p{font-size:14px;line-height:1.4}.card p:empty{display:none}
+.card-act{display:flex;gap:8px}.card-act .main{flex:1}
+.main:disabled{opacity:.45;cursor:default}
+
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}

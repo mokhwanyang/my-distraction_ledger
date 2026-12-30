@@ -46,7 +46,7 @@
         <section class="page p3" id="p3" data-day="1" aria-labelledby="h-1"></section>
       </div>
       <section class="page guide" id="guide" aria-labelledby="h-guide">
-        <img class="guide-print" src="./assets/guide.png" alt="" width="2000" height="1243">
+        <div class="guide-print" aria-hidden="true"><img src="./assets/guide.png" alt="" width="2000" height="1243"><span>오전 7:30</span><span>오후 11:00</span></div>
         <div class="guide-text">
           <div class="wave"></div>
           <header>
@@ -62,8 +62,8 @@
           <table class="ex">
             <thead><tr><th scope="col">몇 시쯤</th><th scope="col">딴짓 내역</th><th scope="col">쓴 시간</th></tr></thead>
             <tbody>
-              <tr><td><span class="ink t1" role="img" aria-label="07:30"></span></td><td><span class="ink w1" role="img" aria-label="알람 끄고 눈만 잠깐 감기"></span></td><td><span class="ink m1" role="img" aria-label="20"></span><i>분</i></td></tr>
-              <tr><td><span class="ink t2" role="img" aria-label="23:00"></span></td><td><span class="ink w2" role="img" aria-label="AI한테 “다들 자요?” 물어보기"></span></td><td><span class="ink m2" role="img" aria-label="60"></span><i>분</i></td></tr>
+              <tr><td><span class="ex-time">오전 7:30</span></td><td><span class="ink w1" role="img" aria-label="알람 끄고 눈만 잠깐 감기"></span></td><td><span class="ink m1" role="img" aria-label="20"></span><i>분</i></td></tr>
+              <tr><td><span class="ex-time">오후 11:00</span></td><td><span class="ink w2" role="img" aria-label="AI한테 “다들 자요?” 물어보기"></span></td><td><span class="ink m2" role="img" aria-label="60"></span><i>분</i></td></tr>
             </tbody>
           </table>
           <p class="ex-sum"><span>첫날 합계 <span class="ink s1" role="img" aria-label="120분"></span></span><span>다음 날 합계 <span class="ink s2" role="img" aria-label="80분"></span></span></p>
@@ -84,6 +84,17 @@
   <noscript><p class="save" style="display:block">기록하려면 브라우저의 자바스크립트를 켜 주세요.</p></noscript>
 </main>
 <div class="toast" id="toast" hidden><span id="toast-text" role="status"></span><button type="button" id="undo">되돌리기</button></div>
+<span class="sr" id="link-status" role="status"></span>
+<dialog class="card" id="card" aria-labelledby="card-title">
+  <h2 id="card-title">결과 이미지</h2>
+  <div class="card-view"><img id="card-img" alt="" hidden></div>
+  <label><input type="checkbox" id="card-detail"> 딴짓 내역도 넣기</label>
+  <p id="card-status" role="status"></p>
+  <div class="card-act">
+    <button type="button" class="quiet" id="card-close">닫기</button>
+    <button type="button" class="main" id="card-save" disabled>이미지 저장</button>
+  </div>
+</dialog>
 <script src="./app.js"></script>
 </body>
 </html>
