@@ -46,6 +46,7 @@
   }
   function save(date) {
     dirty.add(date);
+    queue(date);
     try {
       for (const d of [...dirty]) {
         const day = mem.get(d);
@@ -68,7 +69,7 @@
   }
 
   /* ── 저장 동의: 체크하기 전에는 기록면을 열지 않는다. 저장 방식이 바뀌면 v를 올려 다시 묻는다 ── */
-  const AGREE = 'my-distraction_ledger:agree:v1';
+  const AGREE = 'my-distraction_ledger:agree:v2'; /* v2: 시트로 보내는 것까지 동의 */
   let agreed = false;
   const readAgree = () => { try { return localStorage.getItem(AGREE) === 'yes'; } catch { return false; } };
   function setAgree(yes) {
@@ -80,7 +81,67 @@
   $('agree').addEventListener('change', () => {
     setAgree($('agree').checked);
     try { agreed ? localStorage.setItem(AGREE, 'yes') : localStorage.removeItem(AGREE); } catch { showSave(false); }
+    if (!agreed) forget();
   });
+
+  /* ── 시트로 보내기: 동의한 뒤 적거나 고친 날만. 못 보낸 날은 기억했다가 다시 보낸다 ── */
+  const SHEET = 'https://script.google.com/macros/s/AKfycbzlVmShrNSIPDR89G5IAR2Mj_DoBEqiKGn3huTWKlvRiFAQnz4FebzF6SGotyd1-dsi/exec'; /* 앱 스크립트 웹 앱 주소(/exec). 비어 있으면 보내지 않는다 */
+  const VISITOR = 'my-distraction_ledger:visitor', UNSENT = 'my-distraction_ledger:unsent', FORGET = 'my-distraction_ledger:forget';
+  const recall = k => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
+  const keep = (k, v) => { try { v === null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)); } catch { /* 저장이 막히면 보내지도 않는다 */ } };
+  let sending = false, sendTimer = 0;
+  const flushIn = ms => { clearTimeout(sendTimer); sendTimer = setTimeout(flush, ms); };
+  function queue(date) {
+    if (!SHEET || !agreed) return;
+    keep(UNSENT, [...new Set([...recall(UNSENT) || [], date])]);
+    flushIn(4000);
+  }
+  /* 동의를 거두면 시트에 있는 기록도 지워 달라고 한다 */
+  function forget() {
+    const id = recall(VISITOR);
+    keep(UNSENT, null);
+    if (!id) return;
+    keep(FORGET, [...recall(FORGET) || [], id]);
+    keep(VISITOR, null);
+    flushIn(0);
+  }
+  /* 내역과 시간을 다 적은 줄만 보낸다 */
+  function rowsToSend(date) {
+    const day = load(date);
+    if (day.zero) return [{ n: 0, at: '', what: '(딴짓 0분으로 기록)', min: 0 }];
+    return day.rows.map((r, i) => {
+      const at = readTime(r.t, halfOf(day, i));
+      return { n: i + 1, at: at ? `${HALF[at.p]} ${at.t}` : '', what: r.w.trim(), min: readSpent(r).value };
+    }).filter(r => r.what && r.min);
+  }
+  async function post(data) {
+    const res = await fetch(SHEET, { method: 'POST', body: JSON.stringify(data), keepalive: true, signal: AbortSignal.timeout(40000) });
+    if (!(await res.json()).ok) throw new Error('시트가 받지 않음');
+  }
+  async function flush() {
+    if (!SHEET || sending) return;
+    sending = true;
+    try {
+      for (;;) {
+        const gone = recall(FORGET)?.[0], date = recall(UNSENT)?.[0];
+        if (gone) {
+          await post({ id: gone, forget: true });
+          const left = (recall(FORGET) || []).filter(id => id !== gone);
+          keep(FORGET, left.length ? left : null);
+        } else if (agreed && date) {
+          if (!recall(VISITOR)) keep(VISITOR, crypto.randomUUID());
+          const rows = rowsToSend(date);
+          await post({ id: recall(VISITOR), date, rows });
+          /* 보내는 사이에 고쳤으면 한 번 더 보낸다 */
+          if (JSON.stringify(rowsToSend(date)) === JSON.stringify(rows)) {
+            const left = (recall(UNSENT) || []).filter(d => d !== date);
+            keep(UNSENT, left.length ? left : null);
+          }
+        } else break;
+      }
+    } catch { flushIn(60000); }
+    sending = false;
+  }
 
   /* 새로고침하면 보던 날짜로, 날이 바뀌면 다시 어제·오늘로 */
   const VIEW = PREFIX + 'view';
@@ -435,7 +496,7 @@
     fill();
   }
   $('to-today').addEventListener('click', () => { goDate(shift(today(), -1)); pages[0].h.focus({ preventScroll: true }); });
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) paint(); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) flush(); else paint(); });
   /* 다른 탭에서 고친 기록을 따라간다 */
   addEventListener('storage', e => {
     if (e.key === null || e.key === AGREE) {
@@ -448,7 +509,7 @@
     if (!dirty.has(d)) { mem.delete(d); fill(); }
   });
 
-  /* ── 결과 이미지: 이 기기 안에서 그린다. 기록은 어디로도 보내지 않는다 ── */
+  /* ── 결과 이미지: 이 기기 안에서 그린다. 그림은 어디로도 보내지 않는다 ── */
   const SITE = document.querySelector('link[rel=canonical]').href;
   const touch = matchMedia('(pointer: coarse)').matches;
   const apple = /iPhone|iPad|Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1;
@@ -664,4 +725,5 @@
   setAgree(readAgree());
   fill();
   if (agreed && hasAnyRecord()) show('ledger');
+  flush();
 })();
