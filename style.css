@@ -128,19 +128,27 @@ button{cursor:pointer;-webkit-tap-highlight-color:transparent}
 .log th{background:var(--tint);font-size:15px;font-weight:800;height:32px;padding:0;border-top:2.5px solid var(--green);border-bottom:1px solid var(--green)}
 .log :is(th,td){border-right:1px solid var(--green)}
 .log :is(th,td):first-child{border-left:1px solid var(--green)}
-.log .c-time{width:90px}.log .c-min{width:70px}.log .c-del{width:26px}
+.log .c-time{width:84px}.log .c-min{width:98px}.log .c-del{width:26px}
 .log th.c-del,.log td.c-del{border:0;background:none;padding:0;vertical-align:middle}
 .log td{border-bottom:1px solid var(--line);padding:0;height:44px;vertical-align:middle}
 .log tr.last td:not(.c-del){border-bottom:1.5px solid var(--green)}
 .log input,.log textarea{display:block;width:100%;min-height:44px;border:0;border-radius:0;background:transparent;margin:0;padding:8px 4px;font:400 17px/27px var(--hand);appearance:none;-webkit-appearance:none}
 .log textarea{resize:none;overflow:hidden;field-sizing:content;padding:9px 8px;overflow-wrap:anywhere}
 .log .time{text-align:center;padding-inline:0 3px;min-width:0}
-.time-cell{display:flex;align-items:center}
-.half-day{flex:none;width:39px;height:44px;border:0;background:none;padding:0 0 0 3px;font-size:14px;font-weight:700;color:var(--green);text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:4px;white-space:nowrap}
+.time-cell{display:flex;align-items:center;cursor:text}
+.half-day{flex:none;width:36px;height:44px;border:0;background:none;padding:0 0 0 3px;font-size:14px;font-weight:700;color:var(--green);text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:4px;white-space:nowrap}
 .half-day.faint{color:#55827b;font-weight:500}
 .half-day:hover{background:var(--tint)}
-.min-cell{display:flex;align-items:center;padding-right:7px;color:var(--mid);font-size:14px;font-weight:700}
-.min-cell input{text-align:right;color:var(--green);padding-right:5px;min-width:0}
+.min-cell{display:flex;padding-right:5px;color:var(--mid);font-size:13px;font-weight:700}
+.min-cell label{display:flex;align-items:center;flex:1 1 0;min-width:0;cursor:text;white-space:nowrap}
+.min-cell label:first-child{flex-grow:1.25}
+.min-cell input{flex:1;text-align:right;color:var(--green);padding-inline:0 3px;min-width:0}
+/* 안내 글자는 커서가 있는 줄에만. 이미 적은 값의 단위는 남긴다 */
+.min-cell span,.half-day.faint{opacity:0}
+.half-day.faint{pointer-events:none}
+.min-cell :is(.has span),.min-cell.todo span,.log tr:focus-within :is(.min-cell span,.half-day){opacity:1}
+.log tr:focus-within .half-day{pointer-events:auto}
+@media(hover:hover){.log tr:hover :is(.min-cell span,.half-day){opacity:1}.log tr:hover .half-day{pointer-events:auto}}
 .log :is(input,textarea)::placeholder{color:#55827b;opacity:1;font:500 15px/27px "Apple SD Gothic Neo","Noto Sans KR",sans-serif}
 .log :is(input,textarea):focus{outline:2px solid #28796c;outline-offset:-2px;background:#fffdf8}
 .log .todo{background:#e6eee2;box-shadow:inset 0 -3px 0 var(--mid)}
@@ -179,8 +187,8 @@ button{cursor:pointer;-webkit-tap-highlight-color:transparent}
 @media(min-width:600px){
   .day{padding-inline:28px}.day>.wave{margin-inline:-28px}
   .print{display:flex}.quote{flex-basis:auto}
-  .log .c-time{width:112px}.log .c-min{width:112px}
-  .min-cell{padding-right:14px;font-size:15px}
+  .log .c-time{width:112px}.log .c-min{width:136px}
+  .min-cell{padding-right:12px;font-size:15px}
   .log th{font-size:16px}
 }
 @media(max-width:350px){.date small{display:none}.day{padding-inline:6px}.day>.wave{margin-inline:-6px}}

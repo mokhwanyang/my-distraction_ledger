@@ -15,8 +15,8 @@
 
   /* ── 저장: 날짜마다 한 칸 ── */
   const mem = new Map(), dirty = new Set();
-  const blankRow = () => ({ t: '', p: '', w: '', m: '' }); /* p: 오전 am / 오후 pm */
-  const isBlank = r => !(r.t.trim() || r.w.trim() || r.m.trim());
+  const blankRow = () => ({ t: '', p: '', w: '', h: '', m: '' }); /* p: 오전 am / 오후 pm, h·m: 쓴 시간과 분 */
+  const isBlank = r => !(r.t.trim() || r.w.trim() || r.h.trim() || r.m.trim());
   const isEmptyDay = d => !d.zero && d.rows.every(isBlank);
   function parse(raw) {
     const day = { rows: Array.from({ length: ROWS }, blankRow), zero: false };
@@ -29,6 +29,7 @@
           if (r.p !== 'am' && r.p !== 'pm') r.p = /^\s*12/.test(r.t) ? 'pm' : r.t.trim() ? 'am' : '';
           const at = readTime(r.t, r.p);
           if (at) { r.t = at.t; r.p = at.p; }
+          carry(r); /* 분만 적던 때의 90분은 1시간 30분으로 읽는다 */
         });
         day.zero = o.zero === true && day.rows.every(isBlank);
       }
@@ -80,13 +81,32 @@
     s = s.trim();
     if (!s) return { empty: true };
     if (/^[-−–]/.test(s)) return { error: '시간은 음수로 적을 수 없어요. 1분부터 적어 주세요.' };
-    if (/^\d*[.,]\d*$/.test(s)) return { error: '쉼표나 소수점 없이 분 단위로 적어 주세요.' };
-    if (!/^\d+$/.test(s)) return { error: '숫자만 적어 주세요. 1시간이면 60이에요.' };
+    if (/^\d*[.,]\d*$/.test(s)) return { error: '쉼표나 소수점 없이 적어 주세요. 1시간 반이면 1시간 30분이에요.' };
+    if (!/^\d+$/.test(s)) return { error: '숫자만 적어 주세요.' };
     const n = Number(s);
     if (n === 0) return { error: '1분부터 적어 주세요. 딴짓이 없던 날은 줄을 비우면 0분으로 기록할 수 있어요.' };
     if (n > MAX) return { error: '하루는 1,440분이에요. 그 안에서 적어 주세요.' };
     return { value: n };
   }
+  /* 시간 칸과 분 칸을 합쳐 분으로. 한쪽만 적어도 된다 */
+  function readSpent(r) {
+    const h = r.h.trim(), m = r.m.trim();
+    if (!m && !Number(h || 0)) return { empty: true };
+    for (const s of [h, m]) {
+      const one = s && Number(s) !== 0 ? readMinutes(s) : {};
+      if (one.error) return one;
+    }
+    return readMinutes(String(Number(h) * 60 + Number(m)));
+  }
+  /* 60분이 넘으면 시간 칸으로 올린다 */
+  function carry(r) {
+    const { value } = readSpent(r);
+    if (!value || Number(r.m) < 60) return false;
+    r.h = String(Math.floor(value / 60));
+    r.m = value % 60 ? String(value % 60) : '';
+    return true;
+  }
+  const spentText = n => [n >= 60 && `${Math.floor(n / 60)}시간`, n % 60 && `${n % 60}분`].filter(Boolean).join(' ');
   /* 11:30, 1130, 11시 반, 오후 11시, 23:30을 모두 받아 12시간제로 맞춘다 */
   function readTime(s, p) {
     s = s.trim();
@@ -110,7 +130,7 @@
     const bad = [];
     day.rows.forEach((r, i) => {
       if (isBlank(r)) return;
-      const min = readMinutes(r.m), what = !!r.w.trim();
+      const min = readSpent(r), what = !!r.w.trim();
       if (what && min.value) { total += min.value; filled++; } else bad.push({ i, wrong: !!min.error });
     });
     const state = bad.length ? 'partial' : filled || day.zero ? 'done' : 'empty';
@@ -145,25 +165,30 @@
       const p = el('button', { type: 'button', className: 'half-day' });
       const w = el('textarea', { rows: 1, maxLength: 60, autocomplete: 'off', enterKeyHint: 'next' });
       const m = el('input', { type: 'text', inputMode: 'numeric', autocomplete: 'off', maxLength: 8, enterKeyHint: 'next' });
+      const h = el('input', { type: 'text', inputMode: 'numeric', autocomplete: 'off', maxLength: 4, enterKeyHint: 'next' });
+      const hBox = el('label', {}, h, el('span', {}, '시간')), mBox = el('label', {}, m, el('span', {}, '분'));
+      const cell = el('div', { className: 'min-cell' }, hBox, mBox);
       const del = el('button', { type: 'button', className: 'del', hidden: true }, '×');
       const msgCell = el('td', { colSpan: 3, id });
       const msg = el('tr', { className: 'msg', hidden: true }, msgCell);
-      const tr = el('tr', {}, el('td', {}, el('div', { className: 'time-cell' }, p, t)), el('td', {}, w), el('td', {}, el('div', { className: 'min-cell' }, m, '분')), el('td', { className: 'c-del' }, del));
-      const row = { t, p, w, m, del, tr, msg, msgCell, active: false };
+      const tr = el('tr', {}, el('td', {}, el('div', { className: 'time-cell' }, p, t)), el('td', {}, w), el('td', {}, cell), el('td', { className: 'c-del' }, del));
+      const row = { t, p, w, h, m, hBox, mBox, cell, del, tr, msg, msgCell, active: false };
       ui.rows.push(row);
       tbody.append(tr, msg);
-      for (const k of ['t', 'w', 'm']) {
+      for (const k of ['t', 'w', 'h', 'm']) {
         row[k].addEventListener('input', () => onInput(i, r, k));
         row[k].addEventListener('keydown', e => {
           if (e.key !== 'Enter' || e.isComposing || e.keyCode === 229) return;
           e.preventDefault();
-          (k === 't' ? w : k === 'w' ? m : ui.rows[r + 1]?.t)?.focus();
+          (k === 't' ? w : k === 'w' ? h : k === 'h' ? m : ui.rows[r + 1]?.t)?.focus();
         });
       }
       t.addEventListener('change', () => {
         const day = load(dateOf(i)), at = readTime(t.value, halfOf(day, r));
         if (at && (at.t !== t.value || at.p !== day.rows[r].p)) { t.value = at.t; day.rows[r].p = at.p; onInput(i, r, 't'); }
       });
+      m.addEventListener('change', () => { if (carry(load(dateOf(i)).rows[r])) { save(dateOf(i)); fill(); } });
+      t.parentNode.addEventListener('click', e => { if (e.target === t.parentNode) t.focus(); });
       p.addEventListener('click', () => {
         const day = load(dateOf(i));
         day.rows[r].p = halfOf(day, r) === 'am' ? 'pm' : 'am';
@@ -257,7 +282,7 @@
   function fill() {
     pages.forEach((ui, i) => {
       const day = load(dateOf(i));
-      ui.rows.forEach((row, r) => { for (const k of ['t', 'w', 'm']) if (row[k].value !== day.rows[r][k]) row[k].value = day.rows[r][k]; });
+      ui.rows.forEach((row, r) => { for (const k of ['t', 'w', 'h', 'm']) if (row[k].value !== day.rows[r][k]) row[k].value = day.rows[r][k]; });
     });
     paint();
   }
@@ -284,27 +309,30 @@
           row.t.setAttribute('aria-label', `${at}, 몇 시쯤, 선택`);
           row.at = at;
           row.w.setAttribute('aria-label', `${at}, 딴짓 내역`);
+          row.h.setAttribute('aria-label', `${at}, 쓴 시간, 시간`);
           row.m.setAttribute('aria-label', `${at}, 쓴 시간, 분`);
           row.del.setAttribute('aria-label', `${at} 지우기`);
         });
       }
       const empty = day.rows.every(isBlank);
       ui.rows.forEach((row, r) => {
-        const v = day.rows[r], blank = isBlank(v), min = readMinutes(v.m);
+        const v = day.rows[r], blank = isBlank(v), min = readSpent(v);
         const needW = !blank && !v.w.trim() && !row.active, needM = !blank && min.empty && !row.active;
         const badT = !!v.t.trim() && !readTime(v.t), half = halfOf(day, r);
         set(row.p, 'textContent', HALF[half]);
         row.p.setAttribute('aria-label', `${row.at}, 지금 ${HALF[half]}. 누르면 ${HALF[half === 'am' ? 'pm' : 'am']}로 바꿔요`);
         row.p.classList.toggle('faint', !v.t.trim());
         row.w.classList.toggle('todo', needW);
-        row.m.parentNode.classList.toggle('todo', !!(needM || min.error));
+        row.cell.classList.toggle('todo', !!(needM || min.error));
+        row.hBox.classList.toggle('has', !!v.h.trim());
+        row.mBox.classList.toggle('has', !!v.m.trim());
         row.t.classList.toggle('todo', badT);
         set(row.w, 'placeholder', needW ? '무슨 딴짓이었나요?' : empty && !day.zero && r === 0 && i === 0 ? '첫 줄 쓰기' : '');
         set(row.m, 'placeholder', needM ? '몇' : '');
         const text = [min.error, badT && '시각은 730이나 7:30처럼 적어 주세요. 기억나지 않으면 비워도 돼요.'].filter(Boolean).join(' ');
         set(row.msgCell, 'textContent', text);
         set(row.msg, 'hidden', !text);
-        for (const [f, wrong, described] of [[row.t, badT, badT], [row.w, needW, false], [row.m, needM || !!min.error, !!min.error]]) {
+        for (const [f, wrong, described] of [[row.t, badT, badT], [row.w, needW, false], [row.h, !!min.error, !!min.error], [row.m, needM || !!min.error, !!min.error]]) {
           f.setAttribute('aria-invalid', String(wrong));
           described ? f.setAttribute('aria-describedby', row.msgCell.id) : f.removeAttribute('aria-describedby');
         }
@@ -457,8 +485,8 @@
       y += DAY;
       for (const r of d.rows) {
         write(readTime(r.t) ? `${r.half} ${readTime(r.t).t}` : '', 80, y + 24, '36px Hand', { color: '#2f6b63' });
-        write(r.w.trim(), 250, y + 24, '40px Hand', { max: 590, cut: true });
-        write(num(readMinutes(r.m).value) + '분', W - 80, y + 24, '40px Hand', { align: 'right' });
+        write(r.w.trim(), 250, y + 24, '40px Hand', { max: 530, cut: true });
+        write(spentText(readSpent(r).value), W - 80, y + 24, '40px Hand', { align: 'right' });
         y += ROW;
       }
       if (d.rows.length) y += 28;
