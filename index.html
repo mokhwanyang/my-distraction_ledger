@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#e9e4db">
+<meta name="description" content="딴짓을 한 줄씩 적고 이틀을 비교하는 작은 기입장. 1분만 아껴도 성공!">
+<title>딴짓 기입장 | 한꼬집 스튜디오</title>
+<link rel="icon" href="./assets/miro.png">
+<link rel="preload" href="./assets/fonts/NanumPenScript-Regular.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="./style.css">
+</head>
+<body data-state="closed">
+<main>
+  <h1 class="sr">딴짓 기입장</h1>
+
+  <nav class="bar top-bar" aria-label="기입장 넘기기">
+    <button type="button" class="quiet" data-go="guide">사용 예시 보기</button>
+    <button type="button" class="quiet" id="to-today" hidden>어제·오늘로</button>
+    <button type="button" class="quiet" data-go="closed">표지 덮기</button>
+  </nav>
+
+  <div class="book" id="book">
+    <div class="half upper">
+      <div class="inside" id="inside"><img src="./assets/miro.png" alt=""></div>
+      <section class="page p2" id="p2" data-day="0" aria-labelledby="h-0"></section>
+    </div>
+    <div class="hinge" id="hinge"></div>
+    <div class="half lower">
+      <div class="under" id="under">
+        <section class="page p3" id="p3" data-day="1" aria-labelledby="h-1"></section>
+      </div>
+      <section class="page guide" id="guide" aria-labelledby="h-guide">
+        <img class="guide-print" src="./assets/guide.png" alt="" width="2000" height="1243">
+        <div class="guide-text">
+          <div class="wave"></div>
+          <header>
+            <div>
+              <p class="brand">한꼬집 스튜디오</p>
+              <h2 id="h-guide" tabindex="-1"><span class="ink title" role="img" aria-label="딴짓 기입장"></span></h2>
+            </div>
+            <img src="./assets/trio.png" alt="미로, 그록, 짭사장이 책상에 나란히 기대어 있는 그림">
+          </header>
+          <p class="lead">하루에 ‘딱 5분만’이 몇 번이었을까?</p>
+          <p class="sub">딴짓 한 번에 한 줄씩 적고 어제와 오늘을 비교해 봐요. 1분만 아껴도 성공!</p>
+          <p class="ex-head"><b>기입 예시</b> 다음 날 <span class="ink d" role="img" aria-label="12월 30일"></span></p>
+          <table class="ex">
+            <thead><tr><th scope="col">몇 시쯤</th><th scope="col">딴짓 내역</th><th scope="col">쓴 시간</th></tr></thead>
+            <tbody>
+              <tr><td><span class="ink t1" role="img" aria-label="07:30"></span></td><td><span class="ink w1" role="img" aria-label="알람 끄고 눈만 잠깐 감기"></span></td><td><span class="ink m1" role="img" aria-label="20"></span><i>분</i></td></tr>
+              <tr><td><span class="ink t2" role="img" aria-label="23:00"></span></td><td><span class="ink w2" role="img" aria-label="AI한테 “다들 자요?” 물어보기"></span></td><td><span class="ink m2" role="img" aria-label="60"></span><i>분</i></td></tr>
+            </tbody>
+          </table>
+          <p class="ex-sum"><span>첫날 합계 <span class="ink s1" role="img" aria-label="120분"></span></span><span>다음 날 합계 <span class="ink s2" role="img" aria-label="80분"></span></span></p>
+          <p class="ex-result"><img src="./assets/miro.png" alt=""><strong>40분 아꼈다!</strong></p>
+          <p class="turn-hint"><span class="wave thin"></span><span>↑ 아래에서 위로 넘겨 보세요</span><span class="wave thin"></span></p>
+        </div>
+      </section>
+      <img class="cover" id="cover" src="./assets/cover.png" width="1680" height="1044" alt="진녹색 표지. 한꼬집 스튜디오, 딴짓 기입장, 삐끗 모아 갓생 살기">
+    </div>
+  </div>
+
+  <nav class="bar bottom-bar" aria-label="다음 동작">
+    <button type="button" class="main on-closed" id="open">기입장 펼치기</button>
+    <button type="button" class="quiet on-guide" data-go="closed">표지 덮기</button>
+    <button type="button" class="main on-guide" data-go="ledger">첫 장 넘기기 ↑</button>
+  </nav>
+  <p class="save" id="save" role="status">이 브라우저에만 저장돼요.</p>
+  <noscript><p class="save" style="display:block">기록하려면 브라우저의 자바스크립트를 켜 주세요.</p></noscript>
+</main>
+<div class="toast" id="toast" hidden><span id="toast-text" role="status"></span><button type="button" id="undo">되돌리기</button></div>
+<script src="./app.js"></script>
+</body>
+</html>
