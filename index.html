@@ -20,6 +20,9 @@
     <button type="button" class="quiet" data-go="closed">표지 덮기</button>
   </nav>
 
+  <p class="save" id="save">이 브라우저에만 저장돼요. 내일도 같은 곳에서 열어 주세요.</p>
+  <button type="button" class="yesterday" id="yesterday" hidden></button>
+
   <div class="book" id="book">
     <div class="half upper">
       <div class="inside" id="inside"><img src="./assets/miro.png" alt=""></div>
@@ -65,7 +68,7 @@
     <button type="button" class="quiet on-guide" data-go="closed">표지 덮기</button>
     <button type="button" class="main on-guide" data-go="ledger">첫 장 넘기기 ↑</button>
   </nav>
-  <p class="save" id="save" role="status">이 브라우저에만 저장돼요.</p>
+  <p class="fail" id="fail" role="status"></p>
   <noscript><p class="save" style="display:block">기록하려면 브라우저의 자바스크립트를 켜 주세요.</p></noscript>
 </main>
 <div class="toast" id="toast" hidden><span id="toast-text" role="status"></span><button type="button" id="undo">되돌리기</button></div>

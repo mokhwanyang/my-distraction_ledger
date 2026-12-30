@@ -41,13 +41,13 @@ button{cursor:pointer;-webkit-tap-highlight-color:transparent}
 @media(hover:hover){.cover{transform-origin:50% 0;transition:transform .3s}.cover:hover{transform:perspective(1800px) rotateX(5deg)}}
 
 /* 상태별로 보일 것 */
-.inside,.under,.guide,.p2,.p3,.cover,.bar,.save,.bottom-bar>*{display:none}
-[data-state=closed] .cover,[data-state=guide] :is(.inside,.under,.guide),[data-state=ledger] :is(.inside,.under,.p2,.p3,.save){display:block}
+.inside,.under,.guide,.p2,.p3,.cover,.bar,.save,.yesterday,.bottom-bar>*{display:none}
+[data-state=closed] .cover,[data-state=guide] :is(.inside,.under,.guide),[data-state=ledger] :is(.inside,.under,.p2,.p3,.save,.yesterday){display:block}
 [data-state=ledger] .top-bar{display:flex}
 [data-state=closed] .on-closed,[data-state=guide] .on-guide{display:inline-flex}
 [data-state=closed] .bottom-bar,[data-state=guide] .bottom-bar{display:flex}
 .turning .leaving{display:block!important}
-.turning .bar,.turning .save{visibility:hidden}
+.turning :is(.bar,.save,.yesterday){visibility:hidden}
 .turning .cover{transition:none}
 .turning .book{pointer-events:none}
 
@@ -60,8 +60,10 @@ button{cursor:pointer;-webkit-tap-highlight-color:transparent}
 .main:hover{background:#043d38}
 .quiet{background:var(--paper);border:1px solid var(--line);padding:0 16px;font-size:15px}
 .quiet:hover{border-color:var(--green)}
-.save{text-align:center;font-size:14px;color:#3b6660;padding:16px 8px 0;line-height:1.5}
-.save.fail{position:sticky;bottom:8px;z-index:7;background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:9px 12px;margin-top:14px;color:var(--green);font-weight:700}
+.save{text-align:center;font-size:14px;color:#3b6660;padding:0 4px 9px;line-height:1.4}
+.save.off{visibility:hidden}
+.fail:empty{display:none}
+.fail{text-align:center;font-size:14px;line-height:1.5;position:sticky;bottom:8px;z-index:7;background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:9px 12px;margin-top:14px;color:var(--green);font-weight:700}
 
 /* 물결 */
 .wave{height:15px;background:var(--wave) 0 50%/64px 13px repeat-x;border-bottom:1.5px solid var(--green)}
@@ -148,12 +150,18 @@ button{cursor:pointer;-webkit-tap-highlight-color:transparent}
 .zero.off{visibility:hidden}
 .note{font-size:14px;line-height:1.45;padding:6px 26px 0 0;font-weight:600}
 .settle{margin:10px 26px 12px 0;padding-top:11px;border-top:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:8px 16px;flex-wrap:wrap;min-height:78px}
+.yesterday{align-self:center;min-height:44px;margin:0 0 9px;padding:0 16px;border:0;border-radius:3px;background:var(--tint);font-size:15px;font-weight:700}
+.yesterday b{font-weight:900;font-size:17px;margin:0 6px}
+.yesterday u{text-underline-offset:3px;font-weight:600}
 .both{font-weight:700;font-size:15px;display:flex;gap:16px;white-space:nowrap}
 .both b{font:400 18.5px/1.35 var(--hand);margin-left:4px}
 .result{display:flex;align-items:center;gap:10px;font-weight:900;font-size:27px;letter-spacing:-.04em}
 .result img{width:44px;transform:rotate(-7deg)}
 .result.wait{font-size:15px;font-weight:600;letter-spacing:-.02em;line-height:1.4}
 .result.wait img{width:30px;opacity:.45;transform:none}
+.result.now{font-size:21px;letter-spacing:-.03em}
+.result.now img{width:36px;transform:none}
+.result small{display:block;font-size:14px;font-weight:600;letter-spacing:-.02em;color:#2f6b63;margin-top:1px}
 .stamp img{animation:stamp .32s cubic-bezier(.2,1.5,.5,1)}
 @keyframes stamp{from{transform:rotate(9deg) scale(1.9);opacity:0}}
 .p3 .day{padding-bottom:0}

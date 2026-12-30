@@ -50,9 +50,9 @@
     } catch { showSave(false); }
   }
   function showSave(ok) {
-    const text = ok ? '이 브라우저에만 저장돼요.' : '지금은 저장이 안 돼요. 적은 내용은 그대로 있지만, 새로고침하면 사라질 수 있어요.';
-    if ($('save').textContent !== text) $('save').textContent = text;
-    $('save').classList.toggle('fail', !ok);
+    const text = ok ? '' : '지금은 저장이 안 돼요. 적은 내용은 그대로 있지만, 새로고침하면 사라질 수 있어요.';
+    if ($('fail').textContent !== text) $('fail').textContent = text;
+    $('save').classList.toggle('off', !ok);
   }
   function hasAnyRecord() {
     try {
@@ -96,7 +96,7 @@
     day.rows.forEach((r, i) => {
       if (isBlank(r)) return;
       const min = readMinutes(r.m), what = !!r.w.trim();
-      if (what && min.value) { total += min.value; filled++; } else bad.push(i);
+      if (what && min.value) { total += min.value; filled++; } else bad.push({ i, wrong: !!min.error });
     });
     const state = bad.length ? 'partial' : filled || day.zero ? 'done' : 'empty';
     return { total, bad, state, shown: filled > 0 || day.zero };
@@ -177,8 +177,7 @@
       ui.both = el('div', { className: 'both' });
       ui.result = el('div', { className: 'result' });
       const settle = el('div', { className: 'settle' }, ui.both, ui.result);
-      settle.setAttribute('role', 'status');
-      settle.setAttribute('aria-label', '이틀 결산');
+      ui.result.setAttribute('role', 'status');
       inner.append(settle, wave('flip'));
     }
     $(i ? 'p3' : 'p2').append(inner);
@@ -193,7 +192,7 @@
     day.rows[r][k] = field.value;
     if (!isBlank(day.rows[r])) day.zero = false;
     if (undo && undo.date === date && undo.r === r) hideToast();
-    save(date); paint();
+    save(date); paint(true);
   }
   function removeRow(i, r) {
     const date = dateOf(i), day = load(date);
@@ -235,8 +234,12 @@
   }
   const set = (n, k, v) => { if (n[k] !== v) n[k] = v; };
   const num = n => n.toLocaleString('ko-KR');
-  let lastResult = null;
-  function paint() {
+  const verdict = (a, b) => {
+    const diff = a.total - b.total;
+    return diff > 0 ? `${num(diff)}분 아꼈다!` : diff < 0 ? `${num(-diff)}분 더 썼다` : '첫날과 같았다';
+  };
+  let lastResult = null, resultTimer = 0;
+  function paint(typing = false) {
     const now = today();
     const read = pages.map((ui, i) => {
       const date = dateOf(i), d = toDate(date), day = load(date), sum = readDay(day);
@@ -289,9 +292,22 @@
     });
     if (document.activeElement !== pages[0].pick) set(pages[0].pick, 'value', first);
     set($('to-today'), 'hidden', first === shift(now, -1));
-    paintResult(read);
+    paintYesterday(now);
+    paintResult(read, now, typing);
   }
-  function paintResult([a, b]) {
+  /* 날이 바뀌면 화면은 새 어제·오늘로 넘어가므로, 어제 확정된 결산을 한 줄로 알려 준다 */
+  function paintYesterday(now) {
+    const from = shift(now, -2), [a, b] = [from, shift(now, -1)].map(d => readDay(load(d)));
+    const ready = first === shift(now, -1) && a.state === 'done' && b.state === 'done';
+    const text = ready ? verdict(a, b) : '';
+    set($('yesterday'), 'hidden', !ready);
+    if ($('yesterday').dataset.v !== text) {
+      $('yesterday').dataset.v = text;
+      $('yesterday').replaceChildren('어제 결산', el('b', {}, text), el('u', {}, '펼쳐 보기'));
+    }
+  }
+  $('yesterday').addEventListener('click', () => { goDate(shift(today(), -2)); pages[1].result.scrollIntoView({ block: 'center' }); pages[1].h.focus({ preventScroll: true }); });
+  function paintResult([a, b], now, typing) {
     const ui = pages[1], show = s => s.shown ? num(s.total) + '분' : '—';
     const both = show(a) + show(b);
     if (ui.both.dataset.v !== both) {
@@ -299,20 +315,33 @@
       ui.both.replaceChildren(el('span', {}, '첫날', el('b', {}, show(a))), el('span', {}, '다음 날', el('b', {}, show(b))));
     }
     const part = [a, b].findIndex(s => s.state === 'partial');
-    let text, wait = true;
-    if (part >= 0) text = `${NAMES[part]} ${[a, b][part].bad[0] + 1}번째 줄을 마저 적으면 비교해 줄게요`;
+    let text, kind = 'wait', more = '';
+    if (part >= 0) {
+      const { i, wrong } = [a, b][part].bad[0];
+      text = `${NAMES[part]} ${i + 1}번째 줄${wrong ? '의 시간을 다시 봐 주세요' : '을 마저 적으면 비교해 줄게요'}`;
+    }
     else if (a.state === 'empty' && b.state === 'empty') text = '이틀을 적으면 여기서 비교해 줄게요';
     else if (a.state === 'empty') text = '첫날 기록을 기다리는 중';
     else if (b.state === 'empty') text = '다음 날 기록을 기다리는 중';
-    else {
+    else if (dateOf(1) >= now && !load(dateOf(1)).zero) {
+      /* 아직 끝나지 않은 날은 중간 집계만. 0분은 직접 확정한 것이라 바로 결산한다 */
       const diff = a.total - b.total;
-      wait = false;
-      text = diff > 0 ? `${num(diff)}분 아꼈다!` : diff < 0 ? `${num(-diff)}분 더 썼다` : '첫날과 같았다';
+      kind = 'now';
+      text = diff > 0 ? `지금까지 ${num(diff)}분 덜 썼어요` : diff < 0 ? `지금까지 ${num(-diff)}분 더 썼어요` : '지금까지 첫날과 같아요';
+      more = '이날이 지나면 도장을 찍어 줄게요';
+    } else {
+      kind = 'stamp';
+      text = verdict(a, b);
     }
+    /* 숫자를 치는 도중에는 결과를 바꾸지 않고, 손을 멈추거나 줄을 벗어나면 보여 준다 */
+    clearTimeout(resultTimer);
     if (text === lastResult) return;
-    lastResult = text;
-    ui.result.className = 'result ' + (wait ? 'wait' : 'stamp');
-    ui.result.replaceChildren(el('img', { src: './assets/miro.png', alt: '' }), el('span', {}, text));
+    const write = () => {
+      lastResult = text;
+      ui.result.className = 'result ' + kind;
+      ui.result.replaceChildren(el('img', { src: './assets/miro.png', alt: '' }), el('span', {}, text, ...(more ? [el('small', {}, more)] : [])));
+    };
+    typing ? resultTimer = setTimeout(write, 800) : write();
   }
 
   function goDate(date) {
