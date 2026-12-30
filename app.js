@@ -692,8 +692,18 @@
   let busy = false;
   function show(state) { body.dataset.state = state; if (state === 'ledger') paint(); }
   function scrollFor(state) {
-    const end = document.documentElement.scrollHeight - innerHeight;
-    scrollTo({ top: state === 'guide' ? Math.max(0, Math.min(end, hingeY() + scrollY - 8)) : 0, behavior: 'instant' });
+    const root = document.documentElement;
+    const end = root.scrollHeight - innerHeight, start = hingeY() + scrollY - 8;
+    // 안내면이 한 화면에 다 들어올 때만 고정한다. 넘치거나 화면을 확대했으면 스크롤을 남긴다
+    root.classList.toggle('locked', state === 'guide' && end <= start && (window.visualViewport?.scale ?? 1) <= 1.01);
+    scrollTo({ top: state === 'guide' ? Math.max(0, Math.min(end, start)) : 0, behavior: 'instant' });
+  }
+  // 화면 크기나 안내면 길이가 바뀌면 고정할지 다시 정한다. 풀릴 때는 보던 자리를 지킨다
+  function relock() {
+    if (busy || body.dataset.state !== 'guide') return;
+    const y = scrollY;
+    scrollFor('guide');
+    if (!document.documentElement.classList.contains('locked')) scrollTo({ top: y, behavior: 'instant' });
   }
   function settleFocus(state) {
     (state === 'closed' ? $('open') : state === 'guide' ? $('h-guide') : pages[0].h).focus({ preventScroll: true });
@@ -749,12 +759,17 @@
     show(to);
     scrollTo({ top, behavior: 'instant' });
     busy = false;
+    relock();
     settleFocus(to);
   }
   const open = () => go(hasAnyRecord() || [...mem.values()].some(d => !isEmptyDay(d)) ? 'ledger' : 'guide');
   $('open').addEventListener('click', open);
   $('cover').addEventListener('click', open);
   document.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => go(b.dataset.go)));
+
+  addEventListener('resize', relock);
+  window.visualViewport?.addEventListener('resize', relock);
+  if (window.ResizeObserver) new ResizeObserver(relock).observe(body);
 
   setAgree(readAgree());
   sweep();
