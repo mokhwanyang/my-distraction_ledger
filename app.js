@@ -67,6 +67,21 @@
     } catch { showSave(false); return false; }
   }
 
+  /* ── 저장 동의: 체크하기 전에는 기록면을 열지 않는다. 저장 방식이 바뀌면 v를 올려 다시 묻는다 ── */
+  const AGREE = 'my-distraction_ledger:agree:v1';
+  let agreed = false;
+  const readAgree = () => { try { return localStorage.getItem(AGREE) === 'yes'; } catch { return false; } };
+  function setAgree(yes) {
+    agreed = yes;
+    $('agree').checked = yes;
+    $('next').hidden = !yes;
+    body.dataset.agreed = yes ? 'yes' : 'no';
+  }
+  $('agree').addEventListener('change', () => {
+    setAgree($('agree').checked);
+    try { agreed ? localStorage.setItem(AGREE, 'yes') : localStorage.removeItem(AGREE); } catch { showSave(false); }
+  });
+
   /* 새로고침하면 보던 날짜로, 날이 바뀌면 다시 어제·오늘로 */
   const VIEW = PREFIX + 'view';
   let first = shift(today(), -1);
@@ -423,6 +438,10 @@
   document.addEventListener('visibilitychange', () => { if (!document.hidden) paint(); });
   /* 다른 탭에서 고친 기록을 따라간다 */
   addEventListener('storage', e => {
+    if (e.key === null || e.key === AGREE) {
+      setAgree(readAgree());
+      if (!agreed && body.dataset.state === 'ledger') { $('card').close(); go('guide'); }
+    }
     if (e.key === null) { mem.forEach((_, d) => { if (!dirty.has(d)) mem.delete(d); }); fill(); return; }
     if (!e.key.startsWith(PREFIX)) return;
     const d = e.key.slice(PREFIX.length);
@@ -585,6 +604,7 @@
     (state === 'closed' ? $('open') : state === 'guide' ? $('h-guide') : pages[0].h).focus({ preventScroll: true });
   }
   async function go(to) {
+    if (to === 'ledger' && !agreed) to = 'guide';
     const from = body.dataset.state;
     if (busy || from === to) return;
     hideToast();
@@ -641,6 +661,7 @@
   $('cover').addEventListener('click', open);
   document.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => go(b.dataset.go)));
 
+  setAgree(readAgree());
   fill();
-  if (hasAnyRecord()) show('ledger');
+  if (agreed && hasAnyRecord()) show('ledger');
 })();

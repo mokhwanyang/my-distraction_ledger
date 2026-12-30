@@ -77,8 +77,10 @@
 
   <nav class="bar bottom-bar" aria-label="다음 동작">
     <button type="button" class="main on-closed" id="open">기입장 펼치기</button>
+    <label class="agree on-guide"><input type="checkbox" id="agree" aria-describedby="agree-more">
+      <span><b>딴짓 기록을 이 브라우저에 저장하는 데 동의해요</b><small id="agree-more">기록은 밖으로 보내지 않아요. 체크하면 기록을 적고 고치거나, 결과 이미지를 저장하고 공유할 수 있어요.</small></span></label>
     <button type="button" class="quiet on-guide" data-go="closed">표지 덮기</button>
-    <button type="button" class="main on-guide" data-go="ledger">첫 장 넘기기 ↑</button>
+    <button type="button" class="main on-guide" id="next" data-go="ledger" hidden>첫 장 넘기기 ↑</button>
   </nav>
   <p class="fail" id="fail" role="status"></p>
   <noscript><p class="save" style="display:block">기록하려면 브라우저의 자바스크립트를 켜 주세요.</p></noscript>

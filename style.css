@@ -55,6 +55,12 @@ button{cursor:pointer;-webkit-tap-highlight-color:transparent}
 .bar{gap:8px;align-items:center;justify-content:center}
 .top-bar{justify-content:space-between;padding:0 4px 8px}
 .bottom-bar{position:sticky;bottom:0;z-index:6;padding:18px 0 14px}
+.bottom-bar{flex-wrap:wrap}
+.agree{flex:1 1 100%;margin-inline:max(0px,50% - 240px);align-items:center;gap:12px;min-height:46px;padding:10px 14px;border:1px solid var(--line);border-radius:12px;background:var(--paper);box-shadow:0 3px 9px #20493f26;cursor:pointer}
+.agree input{flex:none;width:24px;height:24px;margin:0;accent-color:var(--green);cursor:pointer}
+.agree b{display:block;font-size:16px;line-height:1.35}
+.agree small{display:block;margin-top:3px;font-size:14px;line-height:1.4;color:#2f6b63}
+[data-agreed=no] .turn-hint{visibility:hidden}
 .main,.quiet{min-height:46px;border-radius:99px;align-items:center;justify-content:center;font-weight:700;font-size:16px}
 .main{background:var(--green);color:var(--paper);border:0;padding:0 30px;font-size:17px;box-shadow:0 3px 9px #20493f40}
 .main:hover{background:#043d38}
