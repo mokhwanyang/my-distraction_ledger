@@ -11,6 +11,9 @@
   const toDate = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d, 12); };
   const shift = (s, n) => { const d = toDate(s); d.setDate(d.getDate() + n); return iso(d); };
   const today = () => iso(new Date());
+  /* 하루는 새벽 5시에 바뀐다고 보고, 그날과 전날 기록만 남긴다 */
+  const CLEAN_HOUR = 5;
+  const keepFrom = () => { const d = new Date(); d.setHours(d.getHours() - CLEAN_HOUR); return shift(iso(d), -1); };
   const okDate = s => /^\d{4}-\d\d-\d\d$/.test(s) && s >= '2000-01-01' && s <= '9999-12-30' && iso(toDate(s)) === s;
 
   /* ── 저장: 날짜마다 한 칸 ── */
@@ -141,6 +144,33 @@
       }
     } catch { flushIn(60000); }
     sending = false;
+    sweep();
+  }
+
+  /* ── 새벽 5시 정리: 이 브라우저에서만 지운다. 시트에는 알리지 않으므로 보낸 기록은 남는다 ── */
+  const SETTLED = 'my-distraction_ledger:settled';
+  function sweep() {
+    const from = keepFrom(), waiting = recall(UNSENT) || [];
+    let keys = [];
+    try { keys = Object.keys(localStorage).filter(k => k.startsWith(PREFIX)).map(k => k.slice(PREFIX.length)); } catch { /* 저장이 막힌 브라우저 */ }
+    /* 아직 못 보낸 날을 지우면 빈 날로 보내져 시트에서도 사라진다. 보낸 뒤에 지운다 */
+    const old = [...new Set([...keys, ...mem.keys()])].filter(d => okDate(d) && d < from && !waiting.includes(d));
+    for (const d of old) {
+      /* 어제 결산에 쓸 그저께 합계만 남긴다 */
+      const sum = readDay(load(d));
+      if (d === shift(from, -1) && sum.state === 'done') keep(SETTLED, { date: d, total: sum.total });
+      if (undo?.date === d) hideToast();
+      mem.delete(d); dirty.delete(d);
+      try { localStorage.removeItem(PREFIX + d); } catch { /* 다음에 다시 지운다 */ }
+    }
+    if (recall(SETTLED)?.date < shift(from, -1)) keep(SETTLED, null);
+    if (first < from) goDate(shift(today(), -1)); else if (old.length) fill();
+  }
+  function sweepAtFive() {
+    const next = new Date();
+    next.setHours(CLEAN_HOUR, 0, 1, 0);
+    if (next <= new Date()) next.setDate(next.getDate() + 1);
+    setTimeout(() => { sweep(); sweepAtFive(); }, next - new Date());
   }
 
   /* 새로고침하면 보던 날짜로, 날이 바뀌면 다시 어제·오늘로 */
@@ -148,7 +178,7 @@
   let first = shift(today(), -1);
   try {
     const [seen, date] = (sessionStorage.getItem(VIEW) || '').split('|');
-    if (seen === today() && okDate(date)) first = date;
+    if (seen === today() && okDate(date) && date >= keepFrom()) first = date;
   } catch { /* 보던 날짜만 잊는다 */ }
   const dateOf = i => shift(first, i);
 
@@ -230,7 +260,7 @@
     if (i === 0) {
       ui.pick = el('input', { type: 'date', min: '2000-01-01', max: '9999-12-30', 'aria-label': '첫날 날짜 바꾸기. 다음 날은 하루 뒤로 맞춰져요' });
       ui.pick.addEventListener('click', () => { try { ui.pick.showPicker(); } catch { /* 직접 입력 */ } });
-      ui.pick.addEventListener('change', () => { if (okDate(ui.pick.value)) goDate(ui.pick.value); });
+      ui.pick.addEventListener('change', () => { if (okDate(ui.pick.value) && ui.pick.value >= keepFrom()) goDate(ui.pick.value); });
       ui.pick.addEventListener('blur', () => { ui.pick.value = first; });
       ui.date.append(ui.pick);
     }
@@ -427,6 +457,7 @@
       set(ui.note, 'hidden', sum.total <= MAX);
       return sum;
     });
+    set(pages[0].pick, 'min', keepFrom());
     if (document.activeElement !== pages[0].pick) set(pages[0].pick, 'value', first);
     set($('to-today'), 'hidden', first === shift(now, -1));
     paintYesterday(now);
@@ -434,13 +465,16 @@
   }
   /* 날이 바뀌면 화면은 새 어제·오늘로 넘어가므로, 어제 확정된 결산을 한 줄로 알려 준다 */
   function paintYesterday(now) {
-    const from = shift(now, -2), [a, b] = [from, shift(now, -1)].map(d => readDay(load(d)));
+    const from = shift(now, -2), b = readDay(load(shift(now, -1))), left = recall(SETTLED);
+    /* 그저께 기록은 5시에 지워지므로, 그 뒤에는 남겨 둔 합계로 견준다 */
+    const whole = from >= keepFrom(), a = whole ? readDay(load(from)) : left?.date === from ? { total: left.total, state: 'done' } : { state: 'empty' };
     const ready = first === shift(now, -1) && a.state === 'done' && b.state === 'done';
     const text = ready ? verdict(a, b) : '';
     set($('yesterday'), 'hidden', !ready);
-    if ($('yesterday').dataset.v !== text) {
-      $('yesterday').dataset.v = text;
-      $('yesterday').replaceChildren('어제 결산', el('b', {}, text), el('u', {}, '펼쳐 보기'));
+    set($('yesterday'), 'disabled', !whole);
+    if ($('yesterday').dataset.v !== text + whole) {
+      $('yesterday').dataset.v = text + whole;
+      $('yesterday').replaceChildren('어제 결산', el('b', {}, text), ...(whole ? [el('u', {}, '펼쳐 보기')] : []));
     }
   }
   $('yesterday').addEventListener('click', () => { goDate(shift(today(), -2)); pages[1].result.scrollIntoView({ block: 'center' }); pages[1].h.focus({ preventScroll: true }); });
@@ -496,7 +530,7 @@
     fill();
   }
   $('to-today').addEventListener('click', () => { goDate(shift(today(), -1)); pages[0].h.focus({ preventScroll: true }); });
-  document.addEventListener('visibilitychange', () => { if (document.hidden) flush(); else paint(); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) flush(); else { sweep(); paint(); } });
   /* 다른 탭에서 고친 기록을 따라간다 */
   addEventListener('storage', e => {
     if (e.key === null || e.key === AGREE) {
@@ -723,6 +757,8 @@
   document.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => go(b.dataset.go)));
 
   setAgree(readAgree());
+  sweep();
+  sweepAtFive();
   fill();
   if (agreed && hasAnyRecord()) show('ledger');
   flush();

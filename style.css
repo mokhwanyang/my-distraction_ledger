@@ -41,13 +41,13 @@ button{cursor:pointer;-webkit-tap-highlight-color:transparent}
 @media(hover:hover){.cover{transform-origin:50% 0;transition:transform .3s}.cover:hover{transform:perspective(1800px) rotateX(5deg)}}
 
 /* 상태별로 보일 것 */
-.inside,.under,.guide,.p2,.p3,.cover,.bar,.save,.yesterday,.bottom-bar>*{display:none}
-[data-state=closed] .cover,[data-state=guide] :is(.inside,.under,.guide),[data-state=ledger] :is(.inside,.under,.p2,.p3,.save,.yesterday){display:block}
+.inside,.under,.guide,.p2,.p3,.cover,.bar,.save,.yesterday,.maker,.bottom-bar>*{display:none}
+[data-state=closed] .cover,[data-state=guide] :is(.inside,.under,.guide),[data-state=ledger] :is(.inside,.under,.p2,.p3,.save,.yesterday,.maker){display:block}
 [data-state=ledger] .top-bar{display:flex}
 [data-state=closed] .on-closed,[data-state=guide] .on-guide{display:inline-flex}
 [data-state=closed] .bottom-bar,[data-state=guide] .bottom-bar{display:flex}
 .turning .leaving{display:block!important}
-.turning :is(.bar,.save,.yesterday){visibility:hidden}
+.turning :is(.bar,.save,.yesterday,.maker){visibility:hidden}
 .turning .cover{transition:none}
 .turning .book{pointer-events:none}
 
@@ -74,6 +74,9 @@ button{cursor:pointer;-webkit-tap-highlight-color:transparent}
 .quiet:hover{border-color:var(--green)}
 .save{text-align:center;font-size:14px;color:#3b6660;padding:0 4px 9px;line-height:1.4}
 .save.off{visibility:hidden}
+.maker{text-align:center;font-size:14px;color:#3b6660;margin-top:14px}
+.maker a,.agree small a{color:inherit;font-weight:700;text-decoration:underline;text-underline-offset:3px}
+.maker a{display:inline-block;padding:12px 0}
 .fail:empty{display:none}
 .fail{text-align:center;font-size:14px;line-height:1.5;position:sticky;bottom:8px;z-index:7;background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:9px 12px;margin-top:14px;color:var(--green);font-weight:700}
 
@@ -179,6 +182,7 @@ button{cursor:pointer;-webkit-tap-highlight-color:transparent}
 .note{font-size:14px;line-height:1.45;padding:6px 26px 0 0;font-weight:600}
 .settle{margin:10px 26px 12px 0;padding-top:11px;border-top:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:8px 16px;flex-wrap:wrap;min-height:78px}
 .yesterday{align-self:center;min-height:44px;margin:0 0 9px;padding:0 16px;border:0;border-radius:3px;background:var(--tint);font-size:15px;font-weight:700}
+.yesterday:disabled{cursor:default}
 .yesterday b{font-weight:900;font-size:17px;margin:0 6px}
 .yesterday u{text-underline-offset:3px;font-weight:600}
 .both{margin:0;flex:1 1 270px;font-weight:700;font-size:16px;white-space:nowrap}

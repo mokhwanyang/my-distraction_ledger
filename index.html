@@ -32,7 +32,7 @@
     <button type="button" class="quiet" data-go="closed">표지 덮기</button>
   </nav>
 
-  <p class="save" id="save">이 브라우저에 저장되고 짭짤하냥에게도 전송돼요. 내일도 같은 곳에서 열어 주세요.</p>
+  <p class="save" id="save">내일도 이 기기의 같은 브라우저에서 열어 주세요. <br>매일 새벽 5시에 어제와 오늘 기록만 남기고 지워요.</p>
   <button type="button" class="yesterday" id="yesterday" hidden></button>
 
   <div class="book" id="book">
@@ -79,13 +79,13 @@
     <button type="button" class="main on-closed" id="open">기입장 펼치기</button>
     <div class="agree on-guide">
       <label><input type="checkbox" id="agree" aria-describedby="agree-more">
-        <span><b>딴짓 기록을 저장하고 보내는 데 동의해요</b><small id="agree-more">저장한 기록은 마케팅과 사회 현상을 연구하는 <br>한꼬집 스튜디오 사장 ‘짭짤하냥’에게 전송돼요. <br>체크하면 기록하고, 결과 이미지를 저장하고 공유할 수 있어요.</small></span></label>
+        <span><b>딴짓 기록을 저장하고 보내는 데 동의해요</b><small id="agree-more">저장한 기록은 마케팅과 사회 현상을 연구하는 <br><a href="https://blog.naver.com/saltnyang_" target="_blank" rel="noopener" aria-label="한꼬집 스튜디오 블로그, 새 창">한꼬집 스튜디오</a> 사장 ‘짭짤하냥’에게 전송돼요. <br>체크하면 기록하고, 결과 이미지를 저장하고 공유할 수 있어요.</small></span></label>
       <details>
         <summary>무엇을 보내나요?</summary>
         <ul>
           <li><b>보내는 것</b> 동의한 뒤 적거나 고친 날의 날짜, 시각, 딴짓 내역, 쓴 시간과 무작위 방문자 번호. 이름이나 연락처는 내역에 적지 말아 주세요.</li>
           <li><b>쓰는 곳</b> 마케팅과 사회 현상을 연구하고 기입장을 고치는 데만 써요.</li>
-          <li><b>보관</b> 이 브라우저와 짭짤하냥의 구글 시트에 저장돼요. 시트의 기록은 1년이 지나면 지워요.</li>
+          <li><b>보관</b> 이 브라우저에는 어제와 오늘 기록만 두고, 더 오래된 기록은 매일 새벽 5시에 지워요. 짭짤하냥의 구글 시트에는 1년 동안 남아요.</li>
           <li><b>그만 보내기</b> ‘사용 예시 보기’를 눌러 이 체크를 풀면 시트에 보낸 기록을 지워요. 이 브라우저의 기록은 남아요. 브라우저 기록을 지울 때는 체크부터 풀어 주세요.</li>
           <li><b>거절</b> 동의하지 않아도 되지만, 그러면 기입장은 쓸 수 없어요.</li>
         </ul>
@@ -94,6 +94,7 @@
     <button type="button" class="quiet on-guide" data-go="closed">표지 덮기</button>
     <button type="button" class="main on-guide" id="next" data-go="ledger" hidden>첫 장 넘기기 ↑</button>
   </nav>
+  <p class="maker"><a href="https://blog.naver.com/saltnyang_" target="_blank" rel="noopener" aria-label="한꼬집 스튜디오 블로그, 새 창">한꼬집 스튜디오</a>가 만들었어요</p>
   <p class="fail" id="fail" role="status"></p>
   <noscript><p class="save" style="display:block">기록하려면 브라우저의 자바스크립트를 켜 주세요.</p></noscript>
 </main>
