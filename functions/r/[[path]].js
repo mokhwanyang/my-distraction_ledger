@@ -20,6 +20,7 @@ function sharePage(s, origin) {
   const title = `딴짓 영수증 · ${s.delta}`;
   const desc = `어제 ${clock(s.a)} · 오늘 ${clock(s.b)} · ${s.lines.join(' ')}`;
   const alt = `${desc} 차액 ${s.delta}. 나도 영수증 발급받기`;
+  /* X는 twitter:title을 그림 왼쪽 아래에 덧씌운다. 영수증 내용을 되풀이하지 않게 짧은 이름만 쓴다. 비우면 카드가 안 뜰 수 있다 */
   return page(`<title>${title}</title>
 <meta name="description" content="${desc}">
 <link rel="canonical" href="${url}">
@@ -35,7 +36,7 @@ function sharePage(s, origin) {
 <meta property="og:image:height" content="600">
 <meta property="og:image:alt" content="${alt}">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="${title}">
+<meta name="twitter:title" content="딴짓 기입장">
 <meta name="twitter:description" content="${desc}">
 <meta name="twitter:image" content="${img}">
 <meta name="twitter:image:alt" content="${alt}">`,
