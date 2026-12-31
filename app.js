@@ -496,7 +496,7 @@
   /* 이틀을 견준 결과. kind: wait 아직 / now 중간 집계 / stamp 확정 */
   function judge(a, b, now) {
     const part = [a, b].findIndex(s => s.state === 'partial');
-    let text, kind = 'wait', more = '';
+    let text, kind = 'wait';
     const diff = a.total - b.total;
     if (part >= 0) {
       const { i, wrong } = [a, b][part].bad[0];
@@ -510,12 +510,11 @@
       /* 아직 끝나지 않은 날은 중간 집계만. 0분은 직접 확정한 것이라 바로 결산한다 */
       kind = 'now';
       text = diff > 0 ? `지금까지 ${num(diff)}분 덜 썼어요` : diff < 0 ? `지금까지 ${num(-diff)}분 더 썼어요` : '지금까지 첫날과 같아요';
-      more = '이날이 지나면 도장을 찍어 줄게요';
     } else {
       kind = 'stamp';
       text = verdict(a, b);
     }
-    return { text, kind, more, gain: gainOf(kind, diff) };
+    return { text, kind, gain: gainOf(kind, diff) };
   }
   /* 이름이 방향을 말해 주므로 부호를 붙이지 않는다. 영수증의 차액(오늘 − 어제)과 부호가 부딪히지 않게 한다 */
   const gainOf = (kind, diff) => kind === 'wait' ? { name: '아낀 시간', value: '—' }
@@ -527,7 +526,7 @@
       ui.both.dataset.v = both;
       ui.lost.forEach((n, i) => { n.textContent = show([a, b][i]); });
     }
-    const { text, kind, more, gain } = judge(a, b, now);
+    const { text, kind, gain } = judge(a, b, now);
     /* 숫자를 치는 도중에는 결과를 바꾸지 않고, 손을 멈추거나 줄을 벗어나면 보여 준다 */
     clearTimeout(resultTimer);
     if (text === lastResult) return;
@@ -536,7 +535,7 @@
       ui.result.className = 'result ' + kind;
       ui.receipt.hidden = kind === 'wait';
       ui.gainName.textContent = gain.name; ui.gain.textContent = gain.value;
-      ui.result.replaceChildren(el('img', { src: './assets/miro.png', alt: '' }), el('span', {}, text, ...(more ? [el('small', {}, more)] : [])));
+      ui.result.replaceChildren(el('img', { src: './assets/miro.png', alt: '' }), el('span', {}, text));
     };
     typing ? resultTimer = setTimeout(write, 800) : write();
   }

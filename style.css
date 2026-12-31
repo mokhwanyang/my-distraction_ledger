@@ -198,7 +198,6 @@ button{cursor:pointer;-webkit-tap-highlight-color:transparent}
 .result.wait img{width:30px;opacity:.45;transform:none}
 .result.now{font-size:21px;letter-spacing:-.03em}
 .result.now img{width:36px;transform:none}
-.result small{display:block;font-size:14px;font-weight:600;letter-spacing:-.02em;color:#2f6b63;margin-top:1px}
 .stamp img{animation:stamp .32s cubic-bezier(.2,1.5,.5,1)}
 @keyframes stamp{from{transform:rotate(9deg) scale(1.9);opacity:0}}
 .p3 .day{padding-bottom:0}
