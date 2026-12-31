@@ -231,4 +231,24 @@ button{cursor:pointer;-webkit-tap-highlight-color:transparent}
 .card-act{display:flex;gap:8px}.card-act .main{flex:1}
 .main:disabled{opacity:.45;cursor:default}
 
+/* 영수증 */
+.share .receipt-open{flex-basis:100%;min-height:52px;font-size:18px}
+.receipt{width:100%;max-width:none;height:100%;max-height:none;border:0;padding:12px 14px max(12px,env(safe-area-inset-bottom));background:#f4ebdc;color:var(--green);overflow:auto;overscroll-behavior:contain}
+.receipt[open]{display:grid;place-items:center}
+.receipt>div{display:none}
+.receipt[data-phase=load] .receipt-load,.receipt[data-phase=print] .receipt-print,.receipt[data-phase=done] .receipt-done{display:flex;flex-direction:column;align-items:center}
+.receipt-load{gap:14px;text-align:center;font-weight:700}
+.receipt-print{gap:8px}
+#slip{display:block;width:min(100vw - 28px,455px,(100svh - 88px)*.643);height:auto;aspect-ratio:720/1120;-webkit-mask-image:linear-gradient(to right,transparent,#000 3%,#000 97%,transparent),linear-gradient(transparent,#000 3%,#000 97%,transparent);-webkit-mask-composite:source-in;mask-image:linear-gradient(to right,transparent,#000 3%,#000 97%,transparent),linear-gradient(transparent,#000 3%,#000 97%,transparent);mask-composite:intersect}
+.receipt-done{width:min(750px,100%);gap:16px;text-align:center}
+.receipt-done h2{font-size:clamp(23px,4.6vw,30px);font-weight:900;letter-spacing:-.05em}
+.receipt-card{width:100%;aspect-ratio:2/1;border-radius:14px;overflow:hidden;background:var(--tint);box-shadow:0 13px 30px #46290214,0 0 0 1px #694e2f22}
+.receipt-card img{display:block;width:100%;height:100%}
+.receipt-done p{font-size:15px;line-height:1.55;max-width:430px;text-wrap:balance}
+.receipt-done p:empty{display:none}
+#receipt-say{font-weight:700}
+.receipt-done .main{width:min(100%,430px);min-height:54px;font-size:18px}
+#receipt-link{width:min(100%,430px);border:1px solid var(--line);border-radius:9px;padding:10px;font-size:16px;background:#fffdf9}
+.receipt-back{min-height:44px;border:0;background:none;padding:0 16px;font-size:15px;font-weight:700;text-decoration:underline;text-underline-offset:4px}
+
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}

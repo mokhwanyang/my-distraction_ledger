@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<script>/* 옛 깃허브 주소로 오면 새 주소로 보낸다 */if (location.hostname.endsWith('.github.io')) location.replace('https://ddanzit.pages.dev/' + location.search + location.hash);</script>
+<script>/* 옛 깃허브 주소로 오면 새 주소로 보낸다 */if (location.hostname.endsWith('.github.io')) location.replace('https://ddanzit.pages.dev/' + location.search + location.hash);/* 공유 주소 서버가 쉬면 이 화면이 대신 나온다 */else if (/^\/(r|card)\//.test(location.pathname)) location.replace('/');</script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#e9e4db">
 <meta name="description" content="딴짓을 한 줄씩 적고 이틀을 비교하는 작은 기입장. 1분만 아껴도 성공!">
@@ -110,6 +110,23 @@
   <div class="card-act">
     <button type="button" class="quiet" id="card-close">닫기</button>
     <button type="button" class="main" id="card-save" disabled>이미지 저장</button>
+  </div>
+</dialog>
+<dialog class="receipt" id="receipt" aria-label="딴짓 영수증">
+  <div class="receipt-load"><img src="./assets/receipt/jane.png" alt="" width="114" loading="lazy"><p id="receipt-load" role="status"></p><button type="button" class="quiet" data-close>닫기</button></div>
+  <div class="receipt-print">
+    <canvas id="slip" width="720" height="1120" role="img" aria-label="제인이 딴짓 영수증을 출력하고 있어요"></canvas>
+    <button type="button" class="quiet" id="receipt-skip">바로 보기</button>
+  </div>
+  <div class="receipt-done">
+    <h2 id="receipt-title" tabindex="-1">내 딴짓 영수증</h2>
+    <div class="receipt-card"><img id="receipt-card" width="1200" height="600" alt="" hidden></div>
+    <p id="receipt-note" role="status"></p>
+    <button type="button" class="main" id="receipt-copy" hidden>내 영수증 링크 복사</button>
+    <button type="button" class="main" id="receipt-again" hidden>다시 만들기</button>
+    <input id="receipt-link" aria-label="직접 복사할 영수증 주소" type="text" readonly hidden spellcheck="false">
+    <p id="receipt-say" role="status"></p>
+    <button type="button" class="receipt-back" data-close>기입장으로 돌아가기</button>
   </div>
 </dialog>
 <script src="./app.js"></script>

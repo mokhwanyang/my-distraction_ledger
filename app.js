@@ -348,11 +348,13 @@
       ui.result = el('div', { className: 'result' });
       const settle = el('div', { className: 'settle' }, ui.both, ui.result);
       ui.result.setAttribute('role', 'status');
-      ui.card = el('button', { type: 'button', className: 'main', hidden: true }, '결과 이미지 저장');
+      ui.card = el('button', { type: 'button', className: 'quiet', hidden: true }, '결과 이미지 저장');
+      ui.receipt = el('button', { type: 'button', className: 'main receipt-open', hidden: true }, '영수증 뽑기');
       ui.link = el('button', { type: 'button', className: 'quiet' }, '링크 공유하기');
       ui.card.addEventListener('click', openCard);
+      ui.receipt.addEventListener('click', openReceipt);
       ui.link.addEventListener('click', shareLink);
-      inner.append(settle, el('div', { className: 'share' }, ui.card, ui.link), wave('flip'));
+      inner.append(settle, el('div', { className: 'share' }, ui.receipt, ui.card, ui.link), wave('flip'));
     }
     $(i ? 'p3' : 'p2').append(inner);
     return ui;
@@ -479,6 +481,7 @@
     set($('to-today'), 'hidden', first === shift(now, -1));
     paintYesterday(now);
     paintResult(read, now, typing);
+    set(pages[1].receipt, 'disabled', read.some(s => s.total > MAX)); /* 하루를 넘긴 합계로는 뽑지 않는다. 이유는 그날 아래 안내에 나온다 */
   }
   /* 날이 바뀌면 화면은 새 어제·오늘로 넘어가므로, 어제 확정된 결산을 한 줄로 알려 준다 */
   function paintYesterday(now) {
@@ -535,7 +538,7 @@
     const write = () => {
       lastResult = text;
       ui.result.className = 'result ' + kind;
-      ui.card.hidden = kind === 'wait';
+      ui.card.hidden = ui.receipt.hidden = kind === 'wait';
       ui.gainName.textContent = gain.name; ui.gain.textContent = gain.value;
       ui.result.replaceChildren(el('img', { src: './assets/miro.png', alt: '' }), el('span', {}, text, ...(more ? [el('small', {}, more)] : [])));
     };
@@ -553,7 +556,7 @@
   addEventListener('storage', e => {
     if (e.key === null || e.key === AGREE) {
       setAgree(readAgree());
-      if (!agreed && body.dataset.state === 'ledger') { $('card').close(); go('guide'); }
+      if (!agreed && body.dataset.state === 'ledger') { $('card').close(); $('receipt').close(); go('guide'); }
     }
     if (e.key === null) { mem.forEach((_, d) => { if (!dirty.has(d)) mem.delete(d); }); fill(); return; }
     if (!e.key.startsWith(PREFIX)) return;
@@ -686,6 +689,15 @@
     document.body.append(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 60000);
   });
+
+  /* ── 영수증: 두 날의 합계만 넘긴다. 내역·시각·날짜·방문자 번호는 넘기지 않는다 ── */
+  async function openReceipt() {
+    const [a, b] = [0, 1].map(i => readDay(view(dateOf(i))));
+    if (judge(a, b, today()).kind === 'wait' || a.total > MAX || b.total > MAX) { paint(); return; }
+    try { (await import('./assets/receipt/receipt.js')).openReceipt(a.total, b.total); }
+    catch { $('fail').textContent = '영수증을 불러오지 못했어요. 인터넷 연결을 확인하고 새로고침해 주세요.'; }
+  }
+  $('receipt').addEventListener('click', e => { if (e.target.closest('[data-close]')) $('receipt').close(); });
 
   /* ── 링크 공유: 주소만 보낸다. 적은 기록은 담기지 않는다 ── */
   let linkTimer = 0;
