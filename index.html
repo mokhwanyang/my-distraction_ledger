@@ -80,7 +80,7 @@
     <button type="button" class="main on-closed" id="open">기입장 펼치기</button>
     <div class="agree on-guide">
       <label><input type="checkbox" id="agree" aria-describedby="agree-more">
-        <span><b>딴짓 기록을 저장하고 보내는 데 동의해요</b><small id="agree-more">저장한 기록은 마케팅과 사회 현상을 연구하는 <br><a href="https://blog.naver.com/saltnyang_" target="_blank" rel="noopener" aria-label="한꼬집 스튜디오 블로그, 새 창">한꼬집 스튜디오</a> 사장 ‘짭짤하냥’에게 전송돼요. <br>체크하면 기록하고, 결과 이미지를 저장하고 공유할 수 있어요.</small></span></label>
+        <span><b>딴짓 기록을 저장하고 보내는 데 동의해요</b><small id="agree-more">저장한 기록은 마케팅과 사회 현상을 연구하는 <br><a href="https://blog.naver.com/saltnyang_" target="_blank" rel="noopener" aria-label="한꼬집 스튜디오 블로그, 새 창">한꼬집 스튜디오</a> 사장 ‘짭짤하냥’에게 전송돼요. <br>체크하면 기록하고, 영수증을 뽑아 공유할 수 있어요.</small></span></label>
       <details>
         <summary>무엇을 보내나요?</summary>
         <ul>
@@ -101,17 +101,6 @@
   <noscript><p class="save" style="display:block">기록하려면 브라우저의 자바스크립트를 켜 주세요.</p></noscript>
 </main>
 <div class="toast" id="toast" hidden><span id="toast-text" role="status"></span><button type="button" id="undo">되돌리기</button></div>
-<span class="sr" id="link-status" role="status"></span>
-<dialog class="card" id="card" aria-labelledby="card-title">
-  <h2 id="card-title">결과 이미지</h2>
-  <div class="card-view"><img id="card-img" alt="" hidden></div>
-  <label><input type="checkbox" id="card-detail"> 딴짓 내역도 넣기</label>
-  <p id="card-status" role="status"></p>
-  <div class="card-act">
-    <button type="button" class="quiet" id="card-close">닫기</button>
-    <button type="button" class="main" id="card-save" disabled>이미지 저장</button>
-  </div>
-</dialog>
 <dialog class="receipt" id="receipt" aria-label="딴짓 영수증">
   <div class="receipt-load"><img src="./assets/receipt/jane.png" alt="" width="114" loading="lazy"><p id="receipt-load" role="status"></p><button type="button" class="quiet" data-close>닫기</button></div>
   <div class="receipt-print">

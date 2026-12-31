@@ -227,7 +227,6 @@
     r.m = value % 60 ? String(value % 60) : '';
     return true;
   }
-  const spentText = n => [n >= 60 && `${Math.floor(n / 60)}시간`, n % 60 && `${n % 60}분`].filter(Boolean).join(' ');
   /* 11:30, 1130, 11시 반, 오후 11시, 23:30을 모두 받아 12시간제로 맞춘다 */
   function readTime(s, p) {
     s = s.trim();
@@ -348,13 +347,9 @@
       ui.result = el('div', { className: 'result' });
       const settle = el('div', { className: 'settle' }, ui.both, ui.result);
       ui.result.setAttribute('role', 'status');
-      ui.card = el('button', { type: 'button', className: 'quiet', hidden: true }, '결과 이미지 저장');
       ui.receipt = el('button', { type: 'button', className: 'main receipt-open', hidden: true }, '영수증 뽑기');
-      ui.link = el('button', { type: 'button', className: 'quiet' }, '링크 공유하기');
-      ui.card.addEventListener('click', openCard);
       ui.receipt.addEventListener('click', openReceipt);
-      ui.link.addEventListener('click', shareLink);
-      inner.append(settle, el('div', { className: 'share' }, ui.receipt, ui.card, ui.link), wave('flip'));
+      inner.append(settle, el('div', { className: 'share' }, ui.receipt), wave('flip'));
     }
     $(i ? 'p3' : 'p2').append(inner);
     return ui;
@@ -522,8 +517,9 @@
     }
     return { text, kind, more, gain: gainOf(kind, diff) };
   }
+  /* 이름이 방향을 말해 주므로 부호를 붙이지 않는다. 영수증의 차액(오늘 − 어제)과 부호가 부딪히지 않게 한다 */
   const gainOf = (kind, diff) => kind === 'wait' ? { name: '아낀 시간', value: '—' }
-    : { name: (kind === 'now' ? '지금까지 ' : '') + (diff < 0 ? '더 버린 시간' : '아낀 시간'), value: (diff > 0 ? '+' : '') + num(Math.abs(diff)) + '분' };
+    : { name: (kind === 'now' ? '지금까지 ' : '') + (diff < 0 ? '더 버린 시간' : '아낀 시간'), value: num(Math.abs(diff)) + '분' };
   function paintResult([a, b], now, typing) {
     const ui = pages[1], show = s => s.shown ? num(s.total) + '분' : '—';
     const both = show(a) + show(b);
@@ -538,7 +534,7 @@
     const write = () => {
       lastResult = text;
       ui.result.className = 'result ' + kind;
-      ui.card.hidden = ui.receipt.hidden = kind === 'wait';
+      ui.receipt.hidden = kind === 'wait';
       ui.gainName.textContent = gain.name; ui.gain.textContent = gain.value;
       ui.result.replaceChildren(el('img', { src: './assets/miro.png', alt: '' }), el('span', {}, text, ...(more ? [el('small', {}, more)] : [])));
     };
@@ -556,138 +552,12 @@
   addEventListener('storage', e => {
     if (e.key === null || e.key === AGREE) {
       setAgree(readAgree());
-      if (!agreed && body.dataset.state === 'ledger') { $('card').close(); $('receipt').close(); go('guide'); }
+      if (!agreed && body.dataset.state === 'ledger') { $('receipt').close(); go('guide'); }
     }
     if (e.key === null) { mem.forEach((_, d) => { if (!dirty.has(d)) mem.delete(d); }); fill(); return; }
     if (!e.key.startsWith(PREFIX)) return;
     const d = e.key.slice(PREFIX.length);
     if (!dirty.has(d)) { mem.delete(d); fill(); }
-  });
-
-  /* ── 결과 이미지: 이 기기 안에서 그린다. 그림은 어디로도 보내지 않는다 ── */
-  const SITE = document.querySelector('link[rel=canonical]').href;
-  const touch = matchMedia('(pointer: coarse)').matches;
-  const apple = /iPhone|iPad|Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1;
-  const SANS = '"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif';
-  let card = null, drawing = 0;
-  const picture = src => new Promise((ok, no) => { const n = new Image(); n.onload = () => ok(n); n.onerror = no; n.src = src; });
-
-  async function drawCard(detail) {
-    const days = [0, 1].map(i => {
-      const date = dateOf(i), d = toDate(date), day = view(date);
-      return { date, name: NAMES[i], label: `${d.getMonth() + 1}월 ${d.getDate()}일 ${'일월화수목금토'[d.getDay()]}요일`,
-        ...readDay(day), rows: detail ? day.rows.map((r, n) => ({ ...r, half: HALF[halfOf(day, n)] })).filter(r => !isBlank(r)) : [] };
-    });
-    const { text, kind, gain } = judge(days[0], days[1], today());
-    if (kind === 'wait') throw new Error('결산 전');
-    const [cat] = await Promise.all([picture('./assets/miro.png'), document.fonts.load('40px Hand', '가0')]);
-    const W = 1080, ROW = 58, DAY = 138, TOP = 268, lines = days[0].rows.length + days[1].rows.length;
-    const listed = lines ? lines * ROW + 56 : 0;
-    const H = Math.max(1350, TOP + DAY * 3 + listed + 400 + 130);
-    const c = el('canvas', { width: W, height: H }), g = c.getContext('2d');
-    const GREEN = '#065049', PAPER = '#fcf6ed';
-    const write = (s, x, y, font, { color = GREEN, align = 'left', max = Infinity, cut = false } = {}) => {
-      g.font = font; g.fillStyle = color; g.textAlign = align; g.textBaseline = 'alphabetic';
-      if (cut && g.measureText(s).width > max) {
-        const chars = [...s];
-        while (chars.length && g.measureText(chars.join('') + '…').width > max) chars.pop();
-        s = chars.join('') + '…';
-      }
-      g.fillText(s, x, y);
-    };
-    const waves = (y, color) => {
-      g.strokeStyle = color; g.lineWidth = 1.3;
-      for (const amp of [17, 11, 5, -5, -11, -17]) {
-        g.beginPath();
-        for (let x = 0; x <= W; x += 6) g.lineTo(x, y + amp * Math.sin(x / W * Math.PI * 18));
-        g.stroke();
-      }
-    };
-    g.fillStyle = GREEN; g.fillRect(0, 0, W, H);
-    waves(38, '#fcf6ed99');
-    write('한꼬집 스튜디오', 64, 118, `700 30px ${SANS}`, { color: PAPER });
-    write('딴짓 기입장', 60, 214, `900 88px ${SANS}`, { color: PAPER });
-    const bottom = H - 104;
-    g.fillStyle = PAPER; g.beginPath();
-    g.roundRect ? g.roundRect(32, TOP, W - 64, bottom - TOP, 28) : g.rect(32, TOP, W - 64, bottom - TOP);
-    g.fill();
-    let y = TOP;
-    const rule = (at, w, color) => { g.fillStyle = color; g.fillRect(72, at, W - 144, w); };
-    for (const d of days) {
-      write(d.name + ' 버린 시간', 80, y + 88, `900 42px ${SANS}`);
-      write(d.label, 80 + g.measureText(d.name + ' 버린 시간').width + 28, y + 86, `600 28px ${SANS}`, { color: '#2f6b63' });
-      write(num(d.total) + '분', W - 80, y + 92, '64px Hand', { align: 'right' });
-      y += DAY;
-      for (const r of d.rows) {
-        write(readTime(r.t) ? `${r.half} ${readTime(r.t).t}` : '', 80, y + 24, '36px Hand', { color: '#2f6b63' });
-        write(r.w.trim(), 250, y + 24, '40px Hand', { max: 530, cut: true });
-        write(spentText(readSpent(r).value), W - 80, y + 24, '40px Hand', { align: 'right' });
-        y += ROW;
-      }
-      if (d.rows.length) y += 28;
-      rule(y - 2, 3, GREEN);
-    }
-    g.fillStyle = '#e1e3da'; g.fillRect(32, y + 1, W - 64, DAY - 3);
-    write(gain.name, 80, y + 88, `900 46px ${SANS}`);
-    write(gain.value, W - 80, y + 94, `900 68px ${SANS}`, { align: 'right' });
-    y += DAY;
-    rule(y - 2, 3, GREEN);
-    /* 남은 자리 한가운데에 도장과 결과 */
-    const mid = (y + bottom) / 2, roomy = bottom - y > 520, size = roomy ? 250 : 150;
-    g.save(); g.translate(W / 2, mid - (roomy ? 100 : 72));
-    if (kind === 'stamp') g.rotate(-7 * Math.PI / 180);
-    g.drawImage(cat, -size / 2, -size * cat.height / cat.width / 2, size, size * cat.height / cat.width);
-    g.restore();
-    let px = roomy ? 116 : 92;
-    do { g.font = `900 ${px}px ${SANS}`; } while (g.measureText(text).width > W - 180 && (px -= 4) > 40);
-    write(text, W / 2, mid + (roomy ? 160 : 98), g.font, { align: 'center' });
-    write(kind === 'now' ? '아직 하루가 끝나지 않은 중간 집계예요' : days[0].total > days[1].total ? '1분만 아껴도 성공!' : '내일은 딱 1분만 덜 해 볼까?', W / 2, mid + (roomy ? 232 : 156), `600 32px ${SANS}`, { align: 'center', color: '#2f6b63' });
-    write('삐끗 모아 갓생 살기', 64, H - 40, `800 34px ${SANS}`, { color: PAPER });
-    write(SITE.replace(/^https?:\/\/|\/$/g, ''), W - 64, H - 41, `500 23px ${SANS}`, { color: PAPER, align: 'right' });
-    const blob = await new Promise((ok, no) => c.toBlob(b => b ? ok(b) : no(new Error('빈 그림')), 'image/png'));
-    return { file: new File([blob], `딴짓기입장_${days[0].date}.png`, { type: 'image/png' }), src: c.toDataURL('image/png'),
-      alt: `딴짓 기입장 결과. 첫날 버린 시간 ${num(days[0].total)}분, 다음 날 버린 시간 ${num(days[1].total)}분, ${gain.name} ${gain.value}. ${text}` };
-  }
-  async function refreshCard() {
-    const turn = ++drawing;
-    card = null;
-    $('card-save').disabled = true;
-    $('card-status').textContent = '';
-    try {
-      const made = await drawCard($('card-detail').checked);
-      if (turn !== drawing) return;
-      card = made;
-      $('card-img').src = made.src; $('card-img').alt = made.alt; $('card-img').hidden = false;
-      $('card-save').disabled = false;
-      $('card-status').textContent = touch ? '저장이 안 되면 그림을 길게 눌러 주세요.' : '';
-    } catch {
-      if (turn !== drawing) return;
-      $('card-img').hidden = true;
-      $('card-status').textContent = '그림을 만들지 못했어요. 닫았다가 다시 열어 주세요.';
-    }
-  }
-  function openCard() {
-    $('card-detail').checked = false;
-    $('card-img').hidden = true;
-    $('card').showModal();
-    refreshCard();
-  }
-  $('card-detail').addEventListener('change', refreshCard);
-  $('card-close').addEventListener('click', () => $('card').close());
-  $('card').addEventListener('click', e => { if (e.target === $('card')) $('card').close(); });
-  $('card').addEventListener('close', () => { drawing++; card = null; $('card-img').removeAttribute('src'); });
-  $('card-save').addEventListener('click', async () => {
-    if (!card) return;
-    const { file } = card;
-    /* 아이폰은 내려받으면 파일 앱으로 가므로, 사진에 저장할 수 있는 공유 창을 연다 */
-    if (apple && navigator.canShare?.({ files: [file] })) {
-      try { await navigator.share({ files: [file] }); return; }
-      catch (e) { if (e.name === 'AbortError') return; }
-    }
-    const url = URL.createObjectURL(file);
-    const a = el('a', { href: url, download: file.name });
-    document.body.append(a); a.click(); a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 60000);
   });
 
   /* ── 영수증: 두 날의 합계만 넘긴다. 내역·시각·날짜·방문자 번호는 넘기지 않는다 ── */
@@ -698,22 +568,6 @@
     catch { $('fail').textContent = '영수증을 불러오지 못했어요. 인터넷 연결을 확인하고 새로고침해 주세요.'; }
   }
   $('receipt').addEventListener('click', e => { if (e.target.closest('[data-close]')) $('receipt').close(); });
-
-  /* ── 링크 공유: 주소만 보낸다. 적은 기록은 담기지 않는다 ── */
-  let linkTimer = 0;
-  async function shareLink() {
-    if (touch && navigator.share) {
-      try { await navigator.share({ title: '딴짓 기입장', text: '하루에 ‘딱 5분만’이 몇 번이었을까?', url: SITE }); return; }
-      catch (e) { if (e.name === 'AbortError') return; }
-    }
-    try { await navigator.clipboard.writeText(SITE); }
-    catch { prompt('아래 링크를 복사해 주세요', SITE); return; }
-    const b = pages[1].link;
-    b.textContent = '링크를 복사했어요';
-    $('link-status').textContent = '링크를 복사했어요';
-    clearTimeout(linkTimer);
-    linkTimer = setTimeout(() => { b.textContent = '링크 공유하기'; $('link-status').textContent = ''; }, 2500);
-  }
 
   /* ── 넘기기: 앞장이 90°까지 서고, 이어서 뒷면이 위쪽에 눕는다 ── */
   const ORDER = ['closed', 'guide', 'ledger'];
