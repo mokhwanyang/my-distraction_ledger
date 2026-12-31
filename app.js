@@ -1,6 +1,7 @@
 (() => {
   'use strict';
   const ROWS = 8, MAX = 1440, PREFIX = 'my-distraction_ledger:v1:';
+  const OVER = '하루는 24시간이에요. 딴생각하다가 잘못 적은 시간을 고쳐 주세요.';
   const NAMES = ['첫날', '다음 날'];
   const $ = id => document.getElementById(id);
   const body = document.body;
@@ -11,9 +12,8 @@
   const toDate = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d, 12); };
   const shift = (s, n) => { const d = toDate(s); d.setDate(d.getDate() + n); return iso(d); };
   const today = () => iso(new Date());
-  /* 하루는 새벽 5시에 바뀐다고 보고, 그날과 전날 기록만 남긴다 */
-  const CLEAN_HOUR = 5;
-  const keepFrom = () => { const d = new Date(); d.setHours(d.getHours() - CLEAN_HOUR); return shift(iso(d), -1); };
+  /* 하루는 밤 12시에 바뀐다. 어제와 오늘 기록만 남긴다 */
+  const keepFrom = () => shift(today(), -1);
   const okDate = s => /^\d{4}-\d\d-\d\d$/.test(s) && s >= '2000-01-01' && s <= '9999-12-30' && iso(toDate(s)) === s;
 
   /* ── 저장: 날짜마다 한 칸 ── */
@@ -117,9 +117,10 @@
     keep(VISITOR, null);
     flushIn(0);
   }
-  /* 내역과 시간을 다 적은 줄만 보낸다 */
+  /* 내역과 시간을 다 적은 줄만 보낸다. 하루를 넘긴 날은 보내지 않고, 고치면 다시 보낸다 */
   function rowsToSend(date) {
     const day = load(date);
+    if (readDay(day).state === 'over') return null;
     if (day.zero) return [{ n: 0, at: '', what: '(딴짓 0분으로 기록)', min: 0 }];
     return day.rows.map((r, i) => {
       const at = readTime(r.t, halfOf(day, i));
@@ -144,7 +145,7 @@
         } else if (agreed && date) {
           if (!recall(VISITOR)) keep(VISITOR, crypto.randomUUID());
           const rows = rowsToSend(date);
-          await post({ id: recall(VISITOR), date, rows });
+          if (rows) await post({ id: recall(VISITOR), date, rows });
           /* 보내는 사이에 고쳤으면 한 번 더 보낸다 */
           if (JSON.stringify(rowsToSend(date)) === JSON.stringify(rows)) {
             const left = (recall(UNSENT) || []).filter(d => d !== date);
@@ -160,7 +161,7 @@
     sweep();
   }
 
-  /* ── 새벽 5시 정리: 이 브라우저에서만 지운다. 시트에는 알리지 않으므로 보낸 기록은 남는다 ── */
+  /* ── 밤 12시 정리: 이 브라우저에서만 지운다. 시트에는 알리지 않으므로 보낸 기록은 남는다 ── */
   const SETTLED = 'my-distraction_ledger:settled';
   function sweep() {
     const from = keepFrom(), waiting = recall(UNSENT) || [];
@@ -206,7 +207,7 @@
     if (!/^\d+$/.test(s)) return { error: '숫자만 적어 주세요.' };
     const n = Number(s);
     if (n === 0) return { error: '1분부터 적어 주세요. 딴짓이 없던 날은 줄을 비우면 0분으로 기록할 수 있어요.' };
-    if (n > MAX) return { error: '하루는 1,440분이에요. 그 안에서 적어 주세요.' };
+    if (n > MAX) return { error: OVER };
     return { value: n };
   }
   /* 시간 칸과 분 칸을 합쳐 분으로. 한쪽만 적어도 된다 */
@@ -253,7 +254,7 @@
       const min = readSpent(r), what = !!r.w.trim();
       if (what && min.value) { total += min.value; filled++; } else bad.push({ i, wrong: !!min.error });
     });
-    const state = bad.length ? 'partial' : filled || day.zero ? 'done' : 'empty';
+    const state = total > MAX ? 'over' : bad.length ? 'partial' : filled || day.zero ? 'done' : 'empty';
     return { total, bad, state, shown: filled > 0 || day.zero };
   }
 
@@ -330,7 +331,7 @@
       day.zero = !day.zero;
       save(dateOf(i)); paint();
     });
-    ui.note = el('p', { className: 'note', hidden: true }, '하루 1,440분을 넘었어요. 겹쳐 적은 시간이 있는지 한번 봐 주세요.');
+    ui.note = el('p', { className: 'note', hidden: true }, OVER);
     ui.note.setAttribute('role', 'status');
     const foot = el('div', { className: 'foot' });
     if (i === 0) foot.append(el('div', { className: 'quote' }, el('img', { className: 'cat', src: './assets/miro.png', alt: '미로' }), el('img', { className: 'says', src: './assets/miro-says.png', alt: '내일은 딱 1분만 덜 해 볼까?' })));
@@ -467,7 +468,7 @@
       ui.zero.classList.toggle('off', !empty || locked);
       ui.zero.setAttribute('aria-pressed', String(day.zero));
       set(ui.zero, 'textContent', day.zero ? '✓ 0분으로 기록했어요' : '딴짓 0분으로 기록');
-      set(ui.note, 'hidden', sum.total <= MAX);
+      set(ui.note, 'hidden', sum.state !== 'over');
       return sum;
     });
     set(pages[0].pick, 'min', keepFrom());
@@ -476,29 +477,27 @@
     set($('to-today'), 'hidden', first === shift(now, -1));
     paintYesterday(now);
     paintResult(read, now, typing);
-    set(pages[1].receipt, 'disabled', read.some(s => s.total > MAX)); /* 하루를 넘긴 합계로는 뽑지 않는다. 이유는 그날 아래 안내에 나온다 */
   }
   /* 날이 바뀌면 화면은 새 어제·오늘로 넘어가므로, 어제 확정된 결산을 한 줄로 알려 준다 */
   function paintYesterday(now) {
     const from = shift(now, -2), b = readDay(load(shift(now, -1))), left = recall(SETTLED);
-    /* 그저께 기록은 5시에 지워지므로, 그 뒤에는 남겨 둔 합계로 견준다 */
-    const whole = from >= keepFrom(), a = whole ? readDay(load(from)) : left?.date === from ? { total: left.total, state: 'done' } : { state: 'empty' };
+    /* 그저께 기록은 밤 12시에 지워지므로 남겨 둔 합계로 견준다 */
+    const a = left?.date === from ? { total: left.total, state: 'done' } : { state: 'empty' };
     const ready = first === shift(now, -1) && a.state === 'done' && b.state === 'done';
     const text = ready ? verdict(a, b) : '';
     set($('yesterday'), 'hidden', !ready);
-    set($('yesterday'), 'disabled', !whole);
-    if ($('yesterday').dataset.v !== text + whole) {
-      $('yesterday').dataset.v = text + whole;
-      $('yesterday').replaceChildren('어제 결산', el('b', {}, text), ...(whole ? [el('u', {}, '펼쳐 보기')] : []));
+    if ($('yesterday').dataset.v !== text) {
+      $('yesterday').dataset.v = text;
+      $('yesterday').replaceChildren('어제 결산', el('b', {}, text));
     }
   }
-  $('yesterday').addEventListener('click', () => { goDate(shift(today(), -2)); pages[1].result.scrollIntoView({ block: 'center' }); pages[1].h.focus({ preventScroll: true }); });
   /* 이틀을 견준 결과. kind: wait 아직 / now 중간 집계 / stamp 확정 */
   function judge(a, b, now) {
     const part = [a, b].findIndex(s => s.state === 'partial');
     let text, kind = 'wait';
-    const diff = a.total - b.total;
-    if (part >= 0) {
+    const diff = a.total - b.total, over = [a, b].findIndex(s => s.state === 'over');
+    if (over >= 0) text = `${NAMES[over]} 시간을 고치면 비교해 줄게요`;
+    else if (part >= 0) {
       const { i, wrong } = [a, b][part].bad[0];
       text = `${NAMES[part]} ${i + 1}번째 줄${wrong ? '의 시간을 다시 봐 주세요' : '을 마저 적으면 비교해 줄게요'}`;
     }
@@ -562,7 +561,7 @@
   /* ── 영수증: 두 날의 합계만 넘긴다. 내역·시각·날짜·방문자 번호는 넘기지 않는다 ── */
   async function openReceipt() {
     const [a, b] = [0, 1].map(i => readDay(view(dateOf(i))));
-    if (judge(a, b, today()).kind === 'wait' || a.total > MAX || b.total > MAX) { paint(); return; }
+    if (judge(a, b, today()).kind === 'wait') { paint(); return; }
     try { (await import('./assets/receipt/receipt.js')).openReceipt(a.total, b.total); }
     catch { $('fail').textContent = '영수증을 불러오지 못했어요. 인터넷 연결을 확인하고 새로고침해 주세요.'; }
   }
@@ -657,8 +656,7 @@
   setAgree(readAgree());
   if (!agreed && recall(FORGET)) showForget('wait');
   sweep();
-  everyDayAt(CLEAN_HOUR, sweep);
-  everyDayAt(0, newDay);
+  everyDayAt(0, () => { sweep(); newDay(); });
   fill();
   if (agreed && hasAnyRecord()) show('ledger');
   flush();

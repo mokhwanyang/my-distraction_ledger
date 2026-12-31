@@ -183,10 +183,8 @@ button{cursor:pointer;-webkit-tap-highlight-color:transparent}
 .zero.off{visibility:hidden}
 .note{font-size:14px;line-height:1.45;padding:6px 26px 0 0;font-weight:600}
 .settle{margin:10px 26px 12px 0;padding-top:11px;border-top:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:8px 16px;flex-wrap:wrap;min-height:78px}
-.yesterday{align-self:center;min-height:44px;margin:0 0 9px;padding:0 16px;border:0;border-radius:3px;background:var(--tint);font-size:15px;font-weight:700}
-.yesterday:disabled{cursor:default}
+.yesterday{align-self:center;margin:0 0 9px;padding:10px 16px;border-radius:3px;background:var(--tint);font-size:15px;font-weight:700}
 .yesterday b{font-weight:900;font-size:17px;margin:0 6px}
-.yesterday u{text-underline-offset:3px;font-weight:600}
 .both{margin:0;flex:1 1 270px;font-weight:700;font-size:16px;white-space:nowrap}
 .both div{display:flex;justify-content:space-between;align-items:center;min-height:38px;padding:0 10px;border-bottom:1px solid var(--line)}
 .both dd{margin:0;font:400 20px/1.35 var(--hand)}

@@ -43,6 +43,7 @@ function removeOld() {
 
 function readRows(q) {
   if (!Array.isArray(q.rows) || q.rows.length > 8) throw new Error('줄 수');
+  if (q.rows.reduce((sum, r) => sum + Number(r.min), 0) > 1440) throw new Error('하루 합계');
   const now = new Date();
   return q.rows.map(r => {
     const n = Number(r.n), min = Number(r.min), what = String(r.what || '').trim();
