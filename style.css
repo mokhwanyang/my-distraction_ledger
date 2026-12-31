@@ -70,7 +70,6 @@ button{cursor:pointer;-webkit-tap-highlight-color:transparent}
 .agree li+li{margin-top:6px}
 .forget{margin:0;padding:0 0 12px 36px;font-size:14px;font-weight:700;line-height:1.45}
 .forget:empty{display:none}
-[data-agreed=no] .turn-hint{visibility:hidden}
 .main,.quiet{min-height:46px;border-radius:99px;align-items:center;justify-content:center;font-weight:700;font-size:16px}
 .main{background:var(--green);color:var(--paper);border:0;padding:0 30px;font-size:17px;box-shadow:0 3px 9px #20493f40}
 .main:hover{background:#043d38}
@@ -90,11 +89,12 @@ button{cursor:pointer;-webkit-tap-highlight-color:transparent}
 .wave.thin{border:0;background-size:46px 9px;height:10px}
 
 /* 1쪽 안내 */
-.guide-print{position:relative}
-.guide-print img{display:block;width:100%;height:auto}
+/* 그림 맨 아래의 넘기기 안내(1098px부터)는 잘라 내고 보여 준다 */
+.guide-print{position:relative;margin-bottom:12px}
+.guide-print img{display:block;width:100%;height:auto;aspect-ratio:2000/1098;object-fit:cover;object-position:top}
 /* 원본의 24시간 표기 위에 오전·오후 표기를 덮는다 */
-.guide-print span{position:absolute;left:4%;width:17.2%;top:59.2%;height:7.2%;display:flex;align-items:center;justify-content:center;background:var(--paper);font:400 2.35cqw/1 var(--hand);white-space:nowrap}
-.guide-print span+span{top:67.7%}
+.guide-print span{position:absolute;left:4%;width:17.2%;top:67%;height:8.15%;display:flex;align-items:center;justify-content:center;background:var(--paper);font:400 2.35cqw/1 var(--hand);white-space:nowrap}
+.guide-print span+span{top:76.65%}
 .ex-time{font:400 14.5px/1 var(--hand);white-space:nowrap}
 .guide-text{padding:0 14px 14px}
 .guide-text>.wave{margin:0 -14px}
@@ -124,8 +124,6 @@ button{cursor:pointer;-webkit-tap-highlight-color:transparent}
 .ex-result{display:flex;align-items:center;gap:8px;font-size:23px;margin-top:2px}
 .ex-result img{width:34px}
 .ex-result strong{font-weight:900}
-.turn-hint{display:flex;align-items:center;gap:10px;border-top:1px solid var(--line);margin-top:8px;padding-top:9px;font-weight:700;font-size:14px;white-space:nowrap}
-.turn-hint .wave{flex:1}
 @media(min-width:600px){.guide-text{position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%)}}
 @media(max-width:599.98px){.guide-print,.agree br{display:none}}
 
