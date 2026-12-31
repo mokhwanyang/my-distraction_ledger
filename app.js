@@ -47,6 +47,9 @@
     }
     return mem.get(date);
   }
+  /* 아직 오지 않은 날은 빈 날로 보여 준다. 예전에 미리 적어 둔 기록은 지우지 않고 그날이 되면 꺼낸다 */
+  const isFuture = date => date > today();
+  const view = date => isFuture(date) ? parse(null) : load(date);
   function save(date) {
     dirty.add(date);
     queue(date);
@@ -84,8 +87,13 @@
   $('agree').addEventListener('change', () => {
     setAgree($('agree').checked);
     try { agreed ? localStorage.setItem(AGREE, 'yes') : localStorage.removeItem(AGREE); } catch { showSave(false); }
-    if (!agreed) forget();
+    if (agreed) showForget(''); else forget();
   });
+  /* 시트가 지웠다고 답한 뒤에만 지웠다고 말한다 */
+  function showForget(state) {
+    $('forget').textContent = state && '기록 전송을 껐어요. ' + { off: '', wait: '보낸 기록을 지우는 중이에요.', done: '보낸 기록을 지웠어요.',
+      fail: '보낸 기록은 아직 지우지 못했어요. 이 창을 열어 두거나 다음에 다시 열면 이어서 지울게요.' }[state];
+  }
 
   /* ── 시트로 보내기: 동의한 뒤 적거나 고친 날만. 못 보낸 날은 기억했다가 다시 보낸다 ── */
   const SHEET = 'https://script.google.com/macros/s/AKfycbzlVmShrNSIPDR89G5IAR2Mj_DoBEqiKGn3huTWKlvRiFAQnz4FebzF6SGotyd1-dsi/exec'; /* 앱 스크립트 웹 앱 주소(/exec). 비어 있으면 보내지 않는다 */
@@ -103,7 +111,8 @@
   function forget() {
     const id = recall(VISITOR);
     keep(UNSENT, null);
-    if (!id) return;
+    showForget(id || recall(FORGET) ? 'wait' : 'off');
+    if (!id) return flushIn(0);
     keep(FORGET, [...recall(FORGET) || [], id]);
     keep(VISITOR, null);
     flushIn(0);
@@ -126,11 +135,12 @@
     sending = true;
     try {
       for (;;) {
-        const gone = recall(FORGET)?.[0], date = recall(UNSENT)?.[0];
+        const gone = recall(FORGET)?.[0], date = recall(UNSENT)?.find(d => !isFuture(d)); /* 미래 기록은 그날이 되면 보낸다 */
         if (gone) {
           await post({ id: gone, forget: true });
           const left = (recall(FORGET) || []).filter(id => id !== gone);
           keep(FORGET, left.length ? left : null);
+          if (!agreed && !left.length) showForget('done');
         } else if (agreed && date) {
           if (!recall(VISITOR)) keep(VISITOR, crypto.randomUUID());
           const rows = rowsToSend(date);
@@ -142,7 +152,10 @@
           }
         } else break;
       }
-    } catch { flushIn(60000); }
+    } catch {
+      if (!agreed && recall(FORGET)) showForget('fail');
+      flushIn(60000);
+    }
     sending = false;
     sweep();
   }
@@ -166,19 +179,21 @@
     if (recall(SETTLED)?.date < shift(from, -1)) keep(SETTLED, null);
     if (first < from) goDate(shift(today(), -1)); else if (old.length) fill();
   }
-  function sweepAtFive() {
+  function everyDayAt(hour, work) {
     const next = new Date();
-    next.setHours(CLEAN_HOUR, 0, 1, 0);
+    next.setHours(hour, 0, 1, 0);
     if (next <= new Date()) next.setDate(next.getDate() + 1);
-    setTimeout(() => { sweep(); sweepAtFive(); }, next - new Date());
+    setTimeout(() => { work(); everyDayAt(hour, work); }, next - new Date());
   }
+  /* 자정이 지나면 잠가 둔 내일 칸을 연다 */
+  function newDay() { fill(); flush(); }
 
   /* 새로고침하면 보던 날짜로, 날이 바뀌면 다시 어제·오늘로 */
   const VIEW = PREFIX + 'view';
   let first = shift(today(), -1);
   try {
     const [seen, date] = (sessionStorage.getItem(VIEW) || '').split('|');
-    if (seen === today() && okDate(date) && date >= keepFrom()) first = date;
+    if (seen === today() && okDate(date) && date >= keepFrom() && !isFuture(date)) first = date;
   } catch { /* 보던 날짜만 잊는다 */ }
   const dateOf = i => shift(first, i);
 
@@ -260,7 +275,7 @@
     if (i === 0) {
       ui.pick = el('input', { type: 'date', min: '2000-01-01', max: '9999-12-30', 'aria-label': '첫날 날짜 바꾸기. 다음 날은 하루 뒤로 맞춰져요' });
       ui.pick.addEventListener('click', () => { try { ui.pick.showPicker(); } catch { /* 직접 입력 */ } });
-      ui.pick.addEventListener('change', () => { if (okDate(ui.pick.value) && ui.pick.value >= keepFrom()) goDate(ui.pick.value); });
+      ui.pick.addEventListener('change', () => { if (okDate(ui.pick.value) && ui.pick.value >= keepFrom() && !isFuture(ui.pick.value)) goDate(ui.pick.value); });
       ui.pick.addEventListener('blur', () => { ui.pick.value = first; });
       ui.date.append(ui.pick);
     }
@@ -387,7 +402,7 @@
   /* ── 그리기: fill은 칸 값까지, paint는 계산과 표시만 ── */
   function fill() {
     pages.forEach((ui, i) => {
-      const day = load(dateOf(i));
+      const day = view(dateOf(i));
       ui.rows.forEach((row, r) => { for (const k of ['t', 'w', 'h', 'm']) if (row[k].value !== day.rows[r][k]) row[k].value = day.rows[r][k]; });
     });
     paint();
@@ -402,7 +417,7 @@
   function paint(typing = false) {
     const now = today();
     const read = pages.map((ui, i) => {
-      const date = dateOf(i), d = toDate(date), day = load(date), sum = readDay(day);
+      const date = dateOf(i), d = toDate(date), day = view(date), sum = readDay(day), locked = isFuture(date);
       const label = `${d.getMonth() + 1}월 ${d.getDate()}일 ${'일월화수목금토'[d.getDay()]}요일`;
       if (ui.shownDate !== date + now) {
         ui.shownDate = date + now;
@@ -423,17 +438,18 @@
       const empty = day.rows.every(isBlank);
       ui.rows.forEach((row, r) => {
         const v = day.rows[r], blank = isBlank(v), min = readSpent(v);
+        for (const k of ['t', 'p', 'w', 'h', 'm']) set(row[k], 'disabled', locked);
         const needW = !blank && !v.w.trim() && !row.active, needM = !blank && min.empty && !row.active;
         const badT = !!v.t.trim() && !readTime(v.t), half = halfOf(day, r);
         set(row.p, 'textContent', HALF[half]);
-        row.p.setAttribute('aria-label', `${row.at}, 지금 ${HALF[half]}. 누르면 ${HALF[half === 'am' ? 'pm' : 'am']}로 바꿔요`);
+        row.p.setAttribute('aria-label', `${row.at}, 지금 ${HALF[half]}. 누르면 ${half === 'am' ? '오후로' : '오전으로'} 바꿔요`);
         row.p.classList.toggle('faint', !v.t.trim());
         row.w.classList.toggle('todo', needW);
         row.cell.classList.toggle('todo', !!(needM || min.error));
         row.hBox.classList.toggle('has', !!v.h.trim());
         row.mBox.classList.toggle('has', !!v.m.trim());
         row.t.classList.toggle('todo', badT);
-        set(row.w, 'placeholder', needW ? '무슨 딴짓이었나요?' : empty && !day.zero && r === 0 && i === 0 ? '첫 줄 쓰기' : '');
+        set(row.w, 'placeholder', locked ? (r === 0 ? '내일 여기서 이어 써요' : '') : needW ? '무슨 딴짓이었나요?' : empty && !day.zero && r === 0 && i === 0 ? '첫 줄 쓰기' : '');
         set(row.m, 'placeholder', needM ? '몇' : '');
         const text = [min.error, badT && '시각은 730이나 7:30처럼 적어 주세요. 기억나지 않으면 비워도 돼요.'].filter(Boolean).join(' ');
         set(row.msgCell, 'textContent', text);
@@ -451,13 +467,14 @@
         }
       });
       set(ui.sum, 'textContent', sum.shown ? num(sum.total) : '—');
-      ui.zero.classList.toggle('off', !empty);
+      ui.zero.classList.toggle('off', !empty || locked);
       ui.zero.setAttribute('aria-pressed', String(day.zero));
       set(ui.zero, 'textContent', day.zero ? '✓ 0분으로 기록했어요' : '딴짓 0분으로 기록');
       set(ui.note, 'hidden', sum.total <= MAX);
       return sum;
     });
     set(pages[0].pick, 'min', keepFrom());
+    set(pages[0].pick, 'max', now);
     if (document.activeElement !== pages[0].pick) set(pages[0].pick, 'value', first);
     set($('to-today'), 'hidden', first === shift(now, -1));
     paintYesterday(now);
@@ -489,6 +506,7 @@
     }
     else if (a.state === 'empty' && b.state === 'empty') text = '이틀을 적으면 여기서 비교해 줄게요';
     else if (a.state === 'empty') text = '첫날 기록을 기다리는 중';
+    else if (isFuture(dateOf(1))) text = '내일 이어서 적으면 여기서 비교해 줄게요';
     else if (b.state === 'empty') text = '다음 날 기록을 기다리는 중';
     else if (dateOf(1) >= now && !load(dateOf(1)).zero) {
       /* 아직 끝나지 않은 날은 중간 집계만. 0분은 직접 확정한 것이라 바로 결산한다 */
@@ -530,7 +548,7 @@
     fill();
   }
   $('to-today').addEventListener('click', () => { goDate(shift(today(), -1)); pages[0].h.focus({ preventScroll: true }); });
-  document.addEventListener('visibilitychange', () => { if (document.hidden) flush(); else { sweep(); paint(); } });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) flush(); else { sweep(); newDay(); } });
   /* 다른 탭에서 고친 기록을 따라간다 */
   addEventListener('storage', e => {
     if (e.key === null || e.key === AGREE) {
@@ -553,7 +571,7 @@
 
   async function drawCard(detail) {
     const days = [0, 1].map(i => {
-      const date = dateOf(i), d = toDate(date), day = load(date);
+      const date = dateOf(i), d = toDate(date), day = view(date);
       return { date, name: NAMES[i], label: `${d.getMonth() + 1}월 ${d.getDate()}일 ${'일월화수목금토'[d.getDay()]}요일`,
         ...readDay(day), rows: detail ? day.rows.map((r, n) => ({ ...r, half: HALF[halfOf(day, n)] })).filter(r => !isBlank(r)) : [] };
     });
@@ -772,8 +790,10 @@
   if (window.ResizeObserver) new ResizeObserver(relock).observe(body);
 
   setAgree(readAgree());
+  if (!agreed && recall(FORGET)) showForget('wait');
   sweep();
-  sweepAtFive();
+  everyDayAt(CLEAN_HOUR, sweep);
+  everyDayAt(0, newDay);
   fill();
   if (agreed && hasAnyRecord()) show('ledger');
   flush();

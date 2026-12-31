@@ -68,6 +68,8 @@ button{cursor:pointer;-webkit-tap-highlight-color:transparent}
 .agree summary::-webkit-details-marker{display:none}
 .agree ul{margin:0;padding:0 0 12px 36px;list-style:none;font-size:14px;line-height:1.45}
 .agree li+li{margin-top:6px}
+.forget{margin:0;padding:0 0 12px 36px;font-size:14px;font-weight:700;line-height:1.45}
+.forget:empty{display:none}
 [data-agreed=no] .turn-hint{visibility:hidden}
 .main,.quiet{min-height:46px;border-radius:99px;align-items:center;justify-content:center;font-weight:700;font-size:16px}
 .main{background:var(--green);color:var(--paper);border:0;padding:0 30px;font-size:17px;box-shadow:0 3px 9px #20493f40}
